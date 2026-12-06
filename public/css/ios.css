@@ -55,6 +55,7 @@ dialog.sheet[open] { animation: ios-pop .32s var(--ios-ease); }
 .ios-row .ios-label { flex: 1; }
 .ios-label { display: block; font-size: .95rem; color: var(--ink); font-weight: 500; }
 .ios-label .req { color: var(--ios-red); font-style: normal; }
+.ios-label .ios-sub { display: block; font-size: .78rem; color: var(--ios-label2); font-weight: 400; margin-top: 1px; }
 .ios-hint { display: block; font-size: .78rem; color: var(--ios-label2); margin-top: 1px; font-weight: 400; }
 .ios-row .ios-hint { display: none; }
 .ios-cell.shake { animation: ios-shake .4s; background: #fff2f1; }

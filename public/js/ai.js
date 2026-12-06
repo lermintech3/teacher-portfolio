@@ -240,9 +240,132 @@
     setTimeout(() => $("#sheetFields")?.insertAdjacentHTML("afterbegin", `<div class="ai-box"><div class="ai-txt" style="grid-column:1/-1"><b>✨ ตรวจก่อนบันทึก</b><span>เอาติ๊กออกจากรายการที่ไม่ใช่ หรือที่ AI อ่านผิด${note ? ` · ${esc(note)}` : ""}</span></div></div>`), 0);
   }
 
+  // ---------- เกียรติบัตรทีละหลายใบ ----------
+  // เลือกรูปหลายใบ → AI อ่านใบละครั้ง ทำพร้อมกัน 3 ใบ → ตรวจในหน้าเดียว → บันทึกทุกใบพร้อมแนบรูปลง Drive
+  const MAX_BULK = 20;
+  const pickImages = () => new Promise((resolve) => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.multiple = true; inp.accept = "image/*";
+    inp.onchange = () => resolve([...inp.files].filter((f) => /^image\//.test(f.type)));
+    inp.click();
+  });
+  // ทำงานพร้อมกันทีละ n ชิ้น (ไม่ยิง AI ทีเดียวทั้งหมด กันโดนจำกัดความถี่)
+  async function pool(items, n, fn) {
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) { const i = next++; await fn(items[i], i); }
+    }));
+  }
+  const certField = (k) => { const f = FORMS.certificates.fields.find((x) => x.key === k); return { ...f, options: optionsFor("certificates", f) }; };
+  const certSpec = () => specOf(FORMS.certificates.fields.map((f) => (f.options ? { ...f, options: optionsFor("certificates", f) } : f)));
+  const certHint = () => { const p = App.DATA.profile || {}; return [p.name && `ผู้รับเกียรติบัตรคือครู ${p.name}`, p.school && `โรงเรียน ${p.school}`].filter(Boolean).join(" "); };
+
+  A_IMPORT.certificates = async () => {
+    const ext = AI.extNext;
+    AI.extNext = false;
+    if (!ext) {
+      await AI.load().catch(() => null);
+      if (!ready()) { toast("ยังไม่ได้ตั้งค่า AI ไปที่ ตั้งค่าเว็บ → AI ผู้ช่วย"); location.hash = `#/settings?tag=${encodeURIComponent("AI ผู้ช่วย")}`; return; }
+    }
+    let files = await pickImages();
+    if (!files.length) return;
+    if (files.length > MAX_BULK) { toast(`ครั้งละไม่เกิน ${MAX_BULK} ใบ ใช้ ${MAX_BULK} ใบแรก`); files = files.slice(0, MAX_BULK); }
+    const F = certSpec(), hint = certHint();
+    let rows;
+    if (ext) {
+      // แอป AI ภายนอก: แนบรูปทั้งหมดในแชทเดียว ให้ตอบเป็นรายการตามลำดับรูป
+      const r = await App.aiExt.rows({
+        title: `เกียรติบัตร ${files.length} ใบ`, max: files.length,
+        what: `รูปเกียรติบัตรทั้ง ${files.length} รูป (เรียงลำดับเดียวกับที่เลือกในเว็บ)`,
+        fields: [{ key: "no", label: `ลำดับรูปที่ 1 ถึง ${files.length} ตามลำดับที่แนบ`, type: "number" }, ...F],
+        hint: `รูปละ 1 รายการ ครบทุกรูป เรียงตามลำดับรูปที่แนบ ${hint}`,
+      });
+      if (!r) return;
+      rows = files.map((file, i) => ({ file, v: r.rows.find((x) => Number(x.no) === i + 1) || (r.rows.some((x) => x.no) ? {} : r.rows[i]) || {} }));
+    } else {
+      rows = files.map((file) => ({ file, v: {}, err: "" }));
+      const busy = document.createElement("div");
+      busy.className = "ai-busy";
+      busy.innerHTML = `<div><span class="spark">✨</span><b>AI กำลังอ่านเกียรติบัตร ${files.length} ใบ</b><small>อ่านแล้ว 0 / ${files.length} ใบ</small></div>`;
+      document.body.append(busy);
+      let done = 0;
+      try {
+        await pool(rows, 3, async (row) => {
+          const part = await toPart(row.file).catch((e) => { row.err = e.message; });
+          // โดนจำกัดความถี่ (429 เช่น โควตาฟรีของ Gemini ต่อนาที) → รอแล้วลองใหม่ ไม่ให้ทั้งชุดพัง
+          for (let t = 0; part && t < 3; t++) {
+            try {
+              const r = await api("POST", "/api/admin/ai/fill", { title: FORMS.certificates.name, fields: F, files: [part], hint });
+              row.v = r.values || {}; row.err = "";
+              AI.cfg.used = (AI.cfg.used || 0) + 1;
+              break;
+            } catch (e) {
+              row.err = e.message || "อ่านไม่สำเร็จ";
+              if (e.status !== 429 || t === 2) break;
+              busy.querySelector("small").textContent = `AI ขอให้รอสักครู่ (ใช้ถี่) จะอ่านต่อเอง… ${done} / ${files.length} ใบ`;
+              await new Promise((ok) => setTimeout(ok, 20000));
+            }
+          }
+          busy.querySelector("small").textContent = `อ่านแล้ว ${++done} / ${files.length} ใบ`;
+        });
+      } finally { busy.remove(); }
+      if (rows.every((x) => x.err)) return toast(rows[0].err);
+    }
+
+    const KEEP = "ตามที่ AI อ่าน";
+    const types = certField("type").options, levels = certField("level").options;
+    const rowField = (x, i) => {
+      const v = x.v, bad = x.err || !v.title;
+      const sub = bad ? `${x.err ? `${esc(x.err)} · ` : ""}ติ๊กไว้ = บันทึกพร้อมรูป แล้วไปแก้ชื่อทีหลัง`
+        : [v.type, v.level && `ระดับ${v.level}`, v.date && thDate(v.date), v.issuer].filter(Boolean).map(esc).join(" · ");
+      // แถวติ๊กซ่อน hint ไว้ จึงใส่บรรทัดรองไว้ในชื่อแทน
+      return { key: `r${i}`, type: "check", value: !bad,
+        label: `${bad ? `รูปที่ ${i + 1} (${esc(x.file.name)}) · อ่านไม่ได้` : esc(v.title)}${sub ? `<span class="ios-sub">${sub}</span>` : ""}` };
+    };
+    openForm(`ตรวจเกียรติบัตรที่ AI อ่านได้ (${rows.length} ใบ)`, [
+      { key: "type", label: "ประเภท ใช้กับทุกใบที่เลือก", options: [KEEP, ...types], value: KEEP, wheel: true },
+      { key: "level", label: "ระดับ ใช้กับทุกใบที่เลือก", options: [KEEP, ...levels], value: KEEP },
+      { key: "issuer", label: "ผู้มอบ ใช้กับทุกใบที่เลือก", placeholder: "เว้นว่าง = ตามที่ AI อ่าน" },
+      { ...visField },
+      ...rows.map(rowField),
+    ], async (f) => {
+      const pick = rows.filter((_, i) => f[`r${i}`]);
+      if (!pick.length) throw new Error("ยังไม่ได้เลือกเกียรติบัตร");
+      if (!App.drive) App.drive = await api("GET", "/api/admin/drive/status").catch(() => ({ connected: false }));
+      const drive = !!App.drive?.connected;
+      const okBtn = $("#sheetForm button[value=ok]"), okText = okBtn.textContent;
+      let saved = 0, noImg = 0;
+      const fails = [];
+      try {
+        await pool(pick, 2, async (x) => {
+          try {
+            let image = "";
+            if (drive) { try { const u = await App.uploadFile(x.file, "certificates"); image = u.img || u.url || ""; } catch { noImg++; } } else noImg++;
+            const v = x.v;
+            const body = {
+              title: v.title || `เกียรติบัตร (${x.file.name.replace(/\.\w+$/, "")})`,
+              issuer: f.issuer || v.issuer || "", date: v.date || "",
+              type: f.type === KEEP ? v.type || "เกียรติบัตร" : f.type,
+              level: f.level === KEEP ? v.level || "" : f.level,
+              image, vis: VIS_CODE[f.vis] || "private",
+            };
+            arr("certificates").unshift(await api("POST", "/api/admin/items/certificates", body));
+            saved++;
+          } catch (e) { fails.push(e.message); }
+          okBtn.textContent = `บันทึกแล้ว ${saved + fails.length} / ${pick.length}`;
+        });
+      } finally { okBtn.textContent = okText; }
+      if (!saved) throw new Error(fails[0] || "บันทึกไม่สำเร็จ");
+      // openForm จะขึ้น "บันทึกแล้ว" ก่อน แล้วค่อยแสดงสรุปนี้ทับ
+      setTimeout(() => toast(`บันทึก ${saved} ใบแล้ว${fails.length ? ` · ไม่สำเร็จ ${fails.length} ใบ` : ""}${noImg ? ` · ${noImg} ใบไม่ได้แนบรูป${drive ? "" : " (ยังไม่ได้เชื่อม Google Drive)"}` : ""}`), 400);
+    });
+    setTimeout(() => $("#sheetFields")?.insertAdjacentHTML("afterbegin", `<div class="ai-box"><div class="ai-txt" style="grid-column:1/-1"><b>✨ ตรวจก่อนบันทึก</b><span>เอาติ๊กออกจากใบที่ไม่ต้องการ ถ้าทุกใบมาจากงานเดียวกัน เลือกประเภท ระดับ หรือผู้มอบด้านบนได้ทีเดียว ใบไหนผิดค่อยกดแก้ทีหลัง</span></div></div>`));
+  };
+
   // ปุ่มบนหน้าเมนู (ใส่หลังวาดหน้า)
   // ✨ = ใช้ API key (แสดงเมื่อตั้งค่าแล้ว) · 💬 = ใช้แอป AI ภายนอก (แสดงเสมอ)
-  const PAGE_BTNS = { "admin/schedule": ["schedule", "✨ นำเข้าจากรูป"], "admin/responsibilities": ["orders", "✨ อ่านคำสั่งด้วย AI"], "admin/orders": ["orders", "✨ อ่านคำสั่งด้วย AI"] };
+  const PAGE_BTNS = { "admin/schedule": ["schedule", "✨ นำเข้าจากรูป"], "admin/responsibilities": ["orders", "✨ อ่านคำสั่งด้วย AI"], "admin/orders": ["orders", "✨ อ่านคำสั่งด้วย AI"],
+    "admin/certificates": ["certificates", "✨ เพิ่มทีละหลายใบ", "💬 หลายใบด้วยแอป AI (ฟรี)"] };
   const prevAfter = App.afterRender;
   App.afterRender = () => {
     prevAfter?.();
@@ -251,7 +374,7 @@
     if (!conf || !bar) return;
     if (!bar.querySelector(".ai-page-btn")) bar.insertAdjacentHTML("afterbegin", `<button class="btn ai-page-btn" data-act="aiImport" data-k="${conf[0]}">${conf[1]}</button>`);
     const main = bar.querySelector(".ai-page-btn:not(.ext)");
-    if (!bar.querySelector(".ai-page-btn.ext")) main.insertAdjacentHTML("afterend", `<button class="btn ai-page-btn ext" data-act="aiImport" data-k="${conf[0]}" data-ext="1">💬 ใช้แอป AI (ฟรี)</button>`);
+    if (!bar.querySelector(".ai-page-btn.ext")) main.insertAdjacentHTML("afterend", `<button class="btn ai-page-btn ext" data-act="aiImport" data-k="${conf[0]}" data-ext="1">${conf[2] || "💬 ใช้แอป AI (ฟรี)"}</button>`);
     main.hidden = !ready();
     if (!AI.cfg) AI.load().then(() => { main.hidden = !ready(); }).catch(() => {});
   };
@@ -299,7 +422,7 @@
           <li>คัดลอกคำตอบของ AI กลับมาวางในเว็บ แล้วกด <b>✨ กรอกให้</b></li></ol>
         <p class="meta">ไฟล์ส่งจากเครื่องคุณไปที่แอป AI โดยตรง ไม่ผ่านเว็บนี้ และไม่นับรวมในโควตาการใช้ของเว็บ</p></section>
       <section class="panel"><h2>ใช้ AI ได้ที่ไหนบ้าง</h2><div class="ai-where">
-        <div><b>เกียรติบัตร / รางวัล</b><span>เพิ่มรายการ → ✨ AI กรอกให้ → เลือกรูปเกียรติบัตร</span></div>
+        <div><b>เกียรติบัตร / รางวัล</b><span>เพิ่มรายการ → ✨ AI กรอกให้ → เลือกรูปเกียรติบัตร หรือปุ่ม ✨ เพิ่มทีละหลายใบ → เลือกรูปได้ครั้งละ ${MAX_BULK} ใบ → ตรวจแล้วบันทึกพร้อมกัน (นับการใช้ AI ใบละ 1 ครั้ง)</span></div>
         <div><b>อบรม / PLC</b><span>เพิ่มรายการ → ✨ AI กรอกให้ → เลือกรูปหรือ PDF วุฒิบัตร</span></div>
         <div><b>ตารางสอน</b><span>ปุ่ม ✨ นำเข้าจากรูป → เลือกรูปตารางสอน → ได้ชื่อวิชา รหัส ชั้น และช่องพักเที่ยง → ติ๊กเลือกคาบ</span></div>
         <div><b>คำสั่ง</b><span>ปุ่ม ✨ อ่านคำสั่งด้วย AI → ได้เลขที่ เรื่อง และงานที่มีชื่อคุณ ไม่เก็บไฟล์คำสั่ง</span></div>
