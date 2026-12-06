@@ -113,7 +113,7 @@ const FORMS = {
     { key: "certificate", label: "เกียรติบัตร (รูปหรือ PDF)", type: "file", category: "trainings" }, visField] },
   certificates: { name: "เกียรติบัตร / รางวัล", fields: [
     { key: "title", label: "ชื่อเกียรติบัตร / รางวัล", required: true }, { key: "issuer", label: "ผู้มอบ" }, { key: "date", label: "วันที่", type: "date" },
-    { key: "type", label: "ประเภท", options: ["เกียรติบัตร", "รางวัล", "รางวัลนักเรียน"] }, { key: "level", label: "ระดับ", options: ["โรงเรียน", "เขตพื้นที่", "จังหวัด", "ภาค", "ประเทศ"] },
+    { key: "type", label: "ประเภท", options: ["เกียรติบัตร", "รางวัล", "รางวัลนักเรียน"] }, { key: "level", label: "ระดับ", options: ["โรงเรียน", "เครือข่าย", "เขตพื้นที่", "จังหวัด", "ภาค", "ประเทศ"] },
     { key: "image", label: "รูปเกียรติบัตร", type: "file", category: "certificates", store: "img", accept: "image/*" }, visField] },
   works: { name: "ผลงาน", fields: [
     { key: "title", label: "ชื่อผลงาน", required: true }, { key: "type", label: "ประเภท", options: ["นวัตกรรม", "วิจัยในชั้นเรียน", "สื่อการสอน", "บทความ"] },

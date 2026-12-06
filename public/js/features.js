@@ -502,7 +502,8 @@ App.actions.surveyEvidence = async (b) => {
 };
 
 // ---------- เหรียญความสำเร็จ ----------
-const LEVEL_RANK = { "โรงเรียน": 1, "เขตพื้นที่": 2, "จังหวัด": 3, "ภาค": 4, "ประเทศ": 5 };
+const LEVEL_RANK = { "โรงเรียน": 1, "เครือข่าย": 2, "เขตพื้นที่": 3, "จังหวัด": 4, "ภาค": 5, "ประเทศ": 6 };
+const LEVEL_MAX = Object.keys(LEVEL_RANK).length;
 App.badges = () => {
   const hours = list("trainings").reduce((s, t) => s + (Number(t.hours) || 0), 0);
   const awards = list("certificates").filter((c) => c.type !== "เกียรติบัตร");
@@ -519,7 +520,7 @@ App.badges = () => {
   };
   return [
     tiers(hours, [20, 50, 100, 200], "นักพัฒนาตนเอง", "ชั่วโมง", C.mint),
-    { name: top ? `รางวัลระดับ${Object.keys(LEVEL_RANK)[top - 1]}` : "รางวัลแรก", earned: top > 0, level: top, max: 5, progress: top / 5, note: top ? (top < 5 ? `ระดับถัดไป: ${Object.keys(LEVEL_RANK)[top]}` : "สูงสุดแล้ว") : "ยังไม่มีรางวัล", c: C.gold },
+    { name: top ? `รางวัลระดับ${Object.keys(LEVEL_RANK)[top - 1]}` : "รางวัลแรก", earned: top > 0, level: top, max: LEVEL_MAX, progress: top / LEVEL_MAX, note: top ? (top < LEVEL_MAX ? `ระดับถัดไป: ${Object.keys(LEVEL_RANK)[top]}` : "สูงสุดแล้ว") : "ยังไม่มีรางวัล", c: C.gold },
     tiers(refl, [10, 30, 50, 100], "นักสะท้อนคิด", "บันทึก", C.sky),
     tiers(media, [3, 10, 25], "ผู้แบ่งปันสื่อ", "ชิ้น", C.pink),
     tiers(dls, [50, 200, 1000], "สื่อยอดนิยม", "ดาวน์โหลด", C.coral),
