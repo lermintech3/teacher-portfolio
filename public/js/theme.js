@@ -1,4 +1,4 @@
-// ตั้งค่าเว็บ → ธีมและไอคอน: ชุดสีสำเร็จรูป 12 ชุด, กำหนดสีเองทุกช่อง, สไตล์ไอคอน 4 แบบ, เปลี่ยนไอคอนรายเมนู
+// ตั้งค่าเว็บ → ธีมและไอคอน: ชุดสีสำเร็จรูป 13 ชุด, กำหนดสีเองทุกช่อง, สไตล์ไอคอน 4 แบบ, เปลี่ยนไอคอนรายเมนู
 // ทุกตัวเลือกมีตัวอย่างย่อให้ดูก่อน (วาดด้วย inline style จึงไม่กระทบหน้าจริงจนกว่าจะกดเลือก)
 (() => {
   const BASE = App.THEMES.bright.palette; // สีตั้งต้นของแต่ละช่อง ใช้หาว่าช่องไหนใช้กับเมนูไหน
@@ -42,16 +42,14 @@
     const px = lg ? 26 : 15, fs = lg ? 13 : 0;
     const row = ([route, label, slot], i) => `<div style="display:flex;align-items:center;gap:${lg ? 9 : 5}px;padding:${lg ? "6px 8px" : "3px 4px"};border-radius:${lg ? 9 : 5}px;${i === 0 ? `background:${sh.tint(pal[slot])}` : ""}">
       ${svg(icons[route] || route, iconStyle, pal[slot], sh, px)}${lg ? `<span style="font-size:${fs}px;color:${i === 0 ? sh.deep(pal[slot]) : "#2b2840"};font-weight:${i === 0 ? 600 : 500};white-space:nowrap">${label}</span>` : `<span style="height:5px;flex:1;border-radius:3px;background:#e4e2ec"></span>`}</div>`;
-    const tile = (slot, n) => `<div style="flex:1;border-radius:${lg ? 10 : 6}px;background:${sh.tint(pal[slot])};padding:${lg ? "8px 10px" : "4px 5px"};position:relative;overflow:hidden">
-      <span style="position:absolute;right:-${lg ? 8 : 5}px;top:-${lg ? 8 : 5}px;width:${lg ? 26 : 14}px;height:${lg ? 26 : 14}px;border-radius:50%;background:${pal[slot]}"></span>
+    const tile = (slot, n) => `<div style="flex:1;border-radius:${lg ? 10 : 6}px;background:#fff;box-shadow:inset 0 0 0 1px #e1e8f4;padding:${lg ? "8px 10px" : "4px 5px"};position:relative;overflow:hidden">
       ${lg ? `<b style="font-size:18px;color:${sh.deep(pal[slot])}">${n}</b>` : `<span style="display:block;width:45%;height:6px;border-radius:3px;background:${sh.deep(pal[slot])}"></span>`}</div>`;
     const cell = (t) => `<span style="flex:1;border-radius:${lg ? 7 : 4}px;background:${pal.sky};color:${sh.light ? mix(pal.sky, 0.28, "#1a1733") : "#fff"};font-size:${lg ? 11 : 0}px;font-weight:600;padding:${lg ? "6px 0" : "5px 0"};text-align:center">${lg ? t : ""}</span>`;
     return `<div class="tp ${size}" style="display:flex;gap:${lg ? 12 : 6}px;padding:${lg ? 12 : 6}px;border-radius:${lg ? 16 : 10}px;background:${sh.paper};border:1px solid ${mix(pal.violet, 0.12, "#eceaf2")}">
       <div style="width:${lg ? 36 : 40}%;background:#fff;border-radius:${lg ? 12 : 7}px;padding:${lg ? 6 : 3}px;display:flex;flex-direction:column;gap:${lg ? 2 : 1}px">${ROWS.map(row).join("")}</div>
       <div style="flex:1;display:flex;flex-direction:column;gap:${lg ? 9 : 5}px;min-width:0">
         <div style="border-radius:${lg ? 12 : 7}px;background:${sh.tint(pal.violet)};padding:${lg ? "12px 14px" : "7px"};position:relative;overflow:hidden">
-          <span style="position:absolute;right:-${lg ? 18 : 10}px;top:-${lg ? 22 : 12}px;width:${lg ? 70 : 34}px;height:${lg ? 70 : 34}px;border-radius:50%;background:${pal.violet}"></span>
-          ${lg ? `<b style="position:relative;font-size:16px;color:${sh.deep(pal.violet)}">สวัสดี คุณครู</b><div style="position:relative;margin-top:8px"><span style="display:inline-block;background:${sh.deep(pal.violet)};color:#fff;font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px">+ เพิ่มงาน</span></div>`
+          ${lg ? `<b style="position:relative;font-size:16px;color:${sh.deep(pal.violet)}">สวัสดี คุณครู</b><div style="position:relative;margin-top:8px"><span style="display:inline-block;background:${sh.light ? sh.deep(pal.violet) : pal.violet};color:#fff;font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px">+ เพิ่มงาน</span></div>`
             : `<span style="display:block;width:55%;height:7px;border-radius:4px;background:${sh.deep(pal.violet)}"></span><span style="display:block;width:30%;height:9px;border-radius:4px;background:${sh.deep(pal.violet)};margin-top:5px"></span>`}
         </div>
         <div style="display:flex;gap:${lg ? 8 : 4}px">${tile("sky", 3)}${tile("coral", 4)}${tile("mint", 44)}</div>
@@ -63,7 +61,7 @@
   // ---------- หน้าแท็บ ----------
   App.themeSettings = () => {
     const s = st(), pal = App.activePalette(s), style = App.ICON_STYLES[s.iconStyle] ? s.iconStyle : "line";
-    const curTheme = s.theme === "custom" ? "custom" : App.THEMES[s.theme] ? s.theme : "bright";
+    const curTheme = s.theme === "custom" ? "custom" : App.THEMES[s.theme] ? s.theme : App.DEFAULT_THEME;
     const icons = curIcons();
     const presets = Object.entries(App.THEMES).map(([k, t]) => `<button type="button" class="tp-card" data-act="themePick" data-v="${k}" aria-pressed="${curTheme === k}">
       ${preview(t.palette, style, "sm", icons)}<b>${esc(t.name)}</b><small>${esc(t.note)}</small></button>`).join("");
@@ -96,7 +94,7 @@
     try { await saveKV("settings"); if (msg) toast(msg); }
     catch (e) { App.DATA.settings = JSON.parse(backup); App.applySettings(); $("#nav").innerHTML = ""; render(); toast(e.message); }
   };
-  A.themePick = (b) => apply((s) => { s.theme = b.dataset.v === "bright" ? undefined : b.dataset.v; }, `ใช้ชุดสี${App.THEMES[b.dataset.v].name}แล้ว`);
+  A.themePick = (b) => apply((s) => { s.theme = b.dataset.v === App.DEFAULT_THEME ? undefined : b.dataset.v; }, `ใช้ชุดสี${App.THEMES[b.dataset.v].name}แล้ว`);
   A.iconStylePick = (b) => apply((s) => { s.iconStyle = b.dataset.v === "line" ? undefined : b.dataset.v; }, `ไอคอนแบบ${App.ICON_STYLES[b.dataset.v]}`);
   A.iconReset = () => {
     if (!confirm("คืนไอคอนตั้งต้นให้ทุกเมนู? (ชื่อและสีเมนูที่ตั้งเองยังอยู่)")) return;

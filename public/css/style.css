@@ -1,3 +1,6 @@
+/* หัวข้อใช้ LINE Seed Sans TH (OFL) เก็บไฟล์ไว้ในเว็บเอง */
+@font-face { font-family: "LINE Seed Sans TH"; font-weight: 500 700; font-display: swap; src: url("/fonts/LINESeedSansTH-700.woff2") format("woff2"); }
+@font-face { font-family: "LINE Seed Sans TH"; font-weight: 800; font-display: swap; src: url("/fonts/LINESeedSansTH-800.woff2") format("woff2"); }
 /* แฟ้มแยกสี — แต่ละเมนูมีสีประจำของตัวเอง เหมือนแฟ้มเอกสารที่แยกสีตามหมวด
    --c = สีของหน้าที่เปิดอยู่ (JS ตั้งให้ที่ body) */
 :root {
@@ -8,7 +11,7 @@
   --line: #e6e3f3;
   --c: #6c4cf1;
   --side: 272px;
-  --display: "Prompt", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --display: "LINE Seed Sans TH", "IBM Plex Sans Thai", system-ui, sans-serif;
   font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -164,7 +167,7 @@ table.sched { border-collapse: separate; border-spacing: 4px; width: 100%; min-w
 .sched thead small { display: block; font-family: "IBM Plex Sans Thai", sans-serif; font-weight: 400; color: var(--muted); font-size: .78rem; }
 .sched tbody th { font-family: var(--display); font-weight: 500; text-align: left; padding-left: 12px; width: 96px; }
 .sched td { background: var(--paper); height: 64px; }
-.sched td.has { background: var(--c); color: #fff; }
+.sched:not(.cute) td.has { background: var(--c); color: #fff; }
 .sched td.has b { display: block; font-family: var(--display); font-weight: 600; }
 
 /* Lightbox */

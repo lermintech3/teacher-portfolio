@@ -1269,7 +1269,7 @@ App.pages["admin/settings"] = ({ q } = {}) => {
         <p>${esc(st.siteTitle || "") || `<span class="meta">ยังไม่ได้ตั้ง (ใช้ชื่อครูแทน)</span>`}</p>
         <p class="meta">แสดงบนแท็บเบราว์เซอร์และตอนแชร์ลิงก์</p></section>
       <section class="panel set-card"><h2 class="row-head">ธีมและไอคอน <a class="btn ghost small" href="#/settings?tag=${encodeURIComponent("ธีมและไอคอน")}">ปรับแต่ง</a></h2>
-        <p>${esc(st.theme === "custom" ? "กำหนดสีเอง" : (App.THEMES[st.theme] || App.THEMES.bright).name)} · ไอคอน${esc(App.ICON_STYLES[st.iconStyle] || App.ICON_STYLES.line)}</p></section>
+        <p>${esc(st.theme === "custom" ? "กำหนดสีเอง" : (App.THEMES[st.theme] || App.THEMES[App.DEFAULT_THEME]).name)} · ไอคอน${esc(App.ICON_STYLES[st.iconStyle] || App.ICON_STYLES.line)}</p></section>
       <section class="panel set-card"><h2 class="row-head">ตัวชี้วัด PA <button class="btn ghost small" data-act="setPA">แก้ไข</button></h2>
         <p>${PA === DEFAULT_PA ? "ใช้ค่าตั้งต้นตาม ว 9/2564 (15 ตัวชี้วัด)" : `กำหนดเอง ${PA_CODES.length} ตัวชี้วัด`}</p>
         <p class="meta">ถ้าโรงเรียนใช้แบบฟอร์มต่างจากนี้ แก้ให้ตรงได้ หลักฐานที่แท็กรหัสเดิมไว้ยังอยู่</p></section></div>`,

@@ -81,6 +81,7 @@ App.NAV = {
 const BASE_C = { ...C };
 // ชุดสีสำเร็จรูป: แต่ละชุดกำหนดสี 10 ช่องเดียวกับ C (ช่องไหนใช้กับเมนูไหนดูได้ในหน้าตั้งค่า → ธีมและไอคอน)
 App.THEMES = {
+  clear: { name: "ฟ้าสว่าง", note: "ขาวสะอาด น้ำเงินกรมท่า", palette: { violet: "#2f66e8", coral: "#e4573d", sky: "#0b93c4", gold: "#d18b00", mint: "#0f9f6e", pink: "#d6478f", indigo: "#5a5fe0", orange: "#e8751a", teal: "#0c9a9a", slate: "#64748b" } },
   bright: { name: "ม่วงสดใส", note: "สีสดแบบเดิม", palette: BASE_C },
   pastel: { name: "พาสเทล", note: "อ่อนโยน สบายตา", palette: { violet: "#a99bf6", coral: "#f5a39b", sky: "#86c7ef", gold: "#f2cb72", mint: "#85d5b4", pink: "#f1a6ca", indigo: "#9ca8ef", orange: "#f6b886", teal: "#7fd0d9", slate: "#aab4c6" } },
   sea: { name: "ทะเลคราม", note: "สุภาพ ดูเป็นทางการ", palette: { violet: "#0f5f8c", coral: "#e4572e", sky: "#1aa6b7", gold: "#e2a72e", mint: "#2a9d8f", pink: "#c8507a", indigo: "#2b4c9b", orange: "#f08a24", teal: "#0e8f9e", slate: "#5b6b7f" } },
@@ -94,6 +95,7 @@ App.THEMES = {
   graphite: { name: "เทาเรียบหรู", note: "นิ่ง สุขุม มืออาชีพ", palette: { violet: "#475569", coral: "#b45353", sky: "#0284c7", gold: "#a8892a", mint: "#4d7c63", pink: "#9d5c7a", indigo: "#334155", orange: "#b7791f", teal: "#0f766e", slate: "#94a3b8" } },
   gold: { name: "ทองพระราชทาน", note: "ทอง เหลือง น้ำตาล", palette: { violet: "#a16207", coral: "#b45309", sky: "#9a7b4f", gold: "#eab308", mint: "#65803a", pink: "#9f4f3c", indigo: "#7c2d12", orange: "#d97706", teal: "#6b7d3a", slate: "#8b7d6b" } },
 };
+App.DEFAULT_THEME = "clear"; // ครูที่ยังไม่เคยเลือกชุดสีเอง ใช้ชุดนี้
 // ไอคอนเมนู: line = เส้น (ค.), tile = เส้นในกรอบสีอ่อน (ก.), solid = ทึบสีเต็ม (ข.), bar = แถบสีแบบเดิม
 App.ICON_STYLES = { line: "เส้นเรียบ", tile: "เส้นในกรอบสีอ่อน", solid: "ทึบสีเต็ม", bar: "แถบสี (ไม่มีไอคอน)" };
 // ความสว่างเฉลี่ยของชุดสี: สว่างมาก (เช่น พาสเทล) → ตัวอักษรบนพื้นสีใช้สีเข้มแทนสีขาว
@@ -107,7 +109,7 @@ App.paletteTone = (pal) => { const v = Object.values(pal); return v.reduce((a, c
 // ชุดสีที่ใช้อยู่ (ชุดสำเร็จรูป หรือ "custom" = กำหนดเอง)
 App.activePalette = (st = App.DATA?.settings || {}) => {
   if (st.theme === "custom" && st.palette) return { ...BASE_C, ...Object.fromEntries(Object.entries(st.palette).filter(([k, v]) => k in BASE_C && /^#[0-9a-f]{6}$/i.test(v))) };
-  return (App.THEMES[st.theme] || App.THEMES.bright).palette;
+  return (App.THEMES[st.theme] || App.THEMES[App.DEFAULT_THEME]).palette;
 };
 const themeColor = (hex) => { // สีเมนูตั้งต้น → สีเดียวกันในชุดสีที่เลือก (สีที่ครูตั้งเองไม่เปลี่ยน)
   const key = Object.keys(BASE_C).find((k) => BASE_C[k].toLowerCase() === String(hex).toLowerCase());
@@ -122,10 +124,11 @@ App.applySettings = () => {
   const st = App.DATA?.settings || {};
   Object.assign(C, App.activePalette(st));
   const root = document.documentElement;
-  root.dataset.theme = st.theme === "custom" ? "custom" : App.THEMES[st.theme] ? st.theme : "bright";
+  root.dataset.theme = st.theme === "custom" ? "custom" : App.THEMES[st.theme] ? st.theme : App.DEFAULT_THEME;
   root.dataset.tone = App.paletteTone(C);
   root.dataset.icons = App.ICON_STYLES[st.iconStyle] ? st.iconStyle : "line";
   root.style.setProperty("--c", C.violet);
+  root.style.setProperty("--brand", C.violet);
   root.style.setProperty("--brand2", C.pink);
   root.style.setProperty("--brand3", C.gold);
   App.NAV = {};
@@ -181,8 +184,14 @@ const list = (key) => {
 const VIS = { public: ["สาธารณะ", "v-public"], private: ["ส่วนตัว", "v-private"] };
 const visBadge = (v) => (v && VIS[v] ? `<span class="vis ${VIS[v][1]}">${VIS[v][0]}</span>` : "");
 
+// ไอคอนประจำเมนูหน้าหัวข้อ (สีตามเมนู)
+const bandIcon = () => {
+  const { route } = parseHash();
+  const svg = navIcon(navItem(route)?.icon || route);
+  return svg ? `<span class="band-ico">${svg}</span>` : "";
+};
 const head = (title, sub = "", actions = "") =>
-  `<header class="band"><div class="band-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${actions ? `<div class="band-actions">${actions}</div>` : ""}</header>`;
+  `<header class="band">${bandIcon()}<div class="band-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${actions ? `<div class="band-actions">${actions}</div>` : ""}</header>`;
 
 const filterBar = (values, current, attr) =>
   values.length < 2
@@ -653,6 +662,12 @@ function render() {
   document.body.style.setProperty("--c", COLOR(route));
   const page = pageFor(route);
   main.innerHTML = (App.banner ? App.banner() : "") + (page ? page({ q, route }) : empty("ไม่พบหน้านี้"));
+  // การ์ดตัวเลขที่ลิงก์ไปเมนูอื่น: ใส่ไอคอนของเมนูนั้น
+  main.querySelectorAll("a.stat[href^='#/']").forEach((a) => {
+    const key = a.getAttribute("href").slice(2);
+    const target = IS_ADMIN ? (key ? `admin/${key}` : "admin") : key;
+    a.insertAdjacentHTML("afterbegin", navIcon(target === "admin" ? "x-check" : navItem(target)?.icon || target));
+  });
   App.wireSlideshow?.();
   App.afterRender?.();
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.route === route));
