@@ -144,6 +144,7 @@ const findItem = (key, id) => arr(key).find((i) => String(i.id) === String(id));
 const formValue = (f, item) => {
   if (!item) return f.value === "today" ? today() : f.value;
   if (f.key === "vis") return VIS_LABEL[item.vis] || "ส่วนตัว";
+  if (f.type === "gallery") return Array.isArray(item[f.key]) ? item[f.key] : []; // รายการรูปเป็น object ห้ามแปลงเป็นข้อความ (รูปจะหายตอนบันทึก)
   return Array.isArray(item[f.key]) ? item[f.key].join(", ") : item[f.key];
 };
 

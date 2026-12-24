@@ -348,24 +348,142 @@ App.wireSlideshow = () => {
 };
 
 // ---------- อัลบั้มภาพ ----------
+// หน้าครู: จัดการรูปในอัลบั้มได้เลย (เพิ่มหลายรูป เลือกลบหลายรูป ตั้งปก ใส่คำบรรยาย) ทุกอย่างบันทึกทันที
+const albumUI = { id: null, picked: new Set(), busy: false, msg: "" }; // id = อัลบั้มที่กำลังอยู่ในโหมดจัดการรูป
+const albumOf = (id) => list("albums").find((x) => String(x.id) === String(id));
+const savePhotos = async (a, photos) => {
+  const { id, ...old } = a;
+  Object.assign(a, await api("PUT", `/api/admin/item/${id}`, { ...old, photos }));
+};
+const photoSrc = (p) => esc(p.img || p.url);
+const albumPage = (a, isAdmin) => {
+  const ph = a.photos || [];
+  const id = esc(a.id);
+  const managing = isAdmin && albumUI.id === String(a.id);
+  const off = albumUI.busy ? "disabled" : "";
+  const actions = `<a class="btn ghost" href="#/albums">ทุกอัลบั้ม</a>` + (isAdmin
+    ? `${ph.length ? `<button class="btn ghost" data-act="albumManage" data-id="${id}" ${off}>${managing ? "เสร็จ" : "จัดการรูป"}</button>` : ""}<button class="btn" data-act="albumAdd" data-id="${id}" ${off}>+ เพิ่มรูป</button>` : "");
+  const tile = (p, i) => {
+    const on = albumUI.picked.has(i);
+    return managing
+      ? `<button class="photo pick" data-act="albumPick" data-i="${i}" aria-pressed="${on}" aria-label="เลือกรูปที่ ${i + 1} ${esc(p.caption || "")}"><img src="${photoSrc(p)}" alt="" loading="lazy">${i === 0 ? `<em>ปก</em>` : ""}${p.caption ? `<span>${esc(p.caption)}</span>` : ""}</button>`
+      : `<button class="photo" data-act="viewPhoto" data-album="${id}" data-i="${i}" aria-label="ดูรูป ${esc(p.caption || i + 1)}"><img src="${photoSrc(p)}" alt="${esc(p.caption || "")}" loading="lazy">${p.caption ? `<span>${esc(p.caption)}</span>` : ""}</button>`;
+  };
+  return head(esc(a.title), `${thDate(a.date)} ${ph.length} รูป`, actions) +
+    (a.description ? `<p class="lead">${esc(a.description)}</p>` : "") +
+    (isAdmin ? `<div class="album-tools">${tools("albums", a)}</div><p class="album-status" id="albumStatus" role="status">${albumUI.busy ? esc(albumUI.msg) : ""}</p>` : "") +
+    (ph.length ? `<div class="photo-grid">${ph.map(tile).join("")}</div>` : empty(isAdmin ? "ยังไม่มีรูป กด \"+ เพิ่มรูป\" เลือกได้ทีละหลายรูป" : "ยังไม่มีรูป")) +
+    (managing ? `<div class="pick-bar" role="toolbar" aria-label="จัดการรูปที่เลือก"><b id="pickCount"></b>
+      <button class="btn ghost" data-act="albumAll" data-id="${id}"></button>
+      <button class="btn ghost" data-act="albumCover" data-id="${id}" data-need="1">ตั้งเป็นปก</button>
+      <button class="btn ghost" data-act="albumCaption" data-id="${id}" data-need="1">คำบรรยาย</button>
+      <button class="btn danger" data-act="albumDel" data-id="${id}" data-need="+">ลบรูป</button></div>` : "");
+};
+// ปุ่มใช้ได้ตามจำนวนรูปที่เลือก: ตั้งปก/คำบรรยาย ต้องเลือก 1 รูป, ลบ เลือกกี่รูปก็ได้
+const syncPick = () => {
+  const bar = $(".pick-bar");
+  if (!bar) return;
+  const n = albumUI.picked.size, total = document.querySelectorAll(".photo.pick").length;
+  $("#pickCount").textContent = n ? `เลือก ${n} รูป` : "แตะรูปเพื่อเลือก";
+  bar.querySelector("[data-act=albumAll]").textContent = total && n === total ? "ไม่เลือก" : "เลือกทั้งหมด";
+  bar.querySelectorAll("button").forEach((b) => { b.disabled = albumUI.busy || (b.dataset.need === "1" ? n !== 1 : b.dataset.need === "+" ? !n : false); });
+};
+const albumBusy = async (msg, fn) => {
+  if (albumUI.busy) return;
+  Object.assign(albumUI, { busy: true, msg });
+  render();
+  try { await fn(); } catch (e) { toast(e.message || "บันทึกไม่สำเร็จ"); }
+  albumUI.busy = false;
+  render();
+};
+const albumSay = (msg) => { albumUI.msg = msg; const el = $("#albumStatus"); if (el) el.textContent = msg; };
+Object.assign(App.actions, {
+  albumManage: (b) => { albumUI.id = albumUI.id === b.dataset.id ? null : b.dataset.id; albumUI.picked.clear(); render(); },
+  albumPick: (b) => {
+    if (albumUI.busy) return;
+    const i = Number(b.dataset.i), on = !albumUI.picked.has(i);
+    albumUI.picked[on ? "add" : "delete"](i);
+    b.setAttribute("aria-pressed", String(on));
+    syncPick();
+  },
+  albumAll: (b) => {
+    const n = (albumOf(b.dataset.id)?.photos || []).length;
+    albumUI.picked = albumUI.picked.size === n ? new Set() : new Set(Array.from({ length: n }, (_, i) => i));
+    document.querySelectorAll(".photo.pick").forEach((el) => el.setAttribute("aria-pressed", String(albumUI.picked.has(Number(el.dataset.i)))));
+    syncPick();
+  },
+  albumDel: (b) => {
+    const a = albumOf(b.dataset.id), n = albumUI.picked.size;
+    if (!a || !n || !confirm(`เอา ${n} รูปออกจากอัลบั้ม "${a.title}" ใช่ไหม?\nไฟล์ต้นฉบับยังอยู่ใน Google Drive`)) return;
+    albumBusy(`กำลังลบ ${n} รูป…`, async () => {
+      await savePhotos(a, a.photos.filter((_, i) => !albumUI.picked.has(i)));
+      albumUI.picked.clear();
+      if (!a.photos.length) albumUI.id = null;
+      toast(`ลบแล้ว ${n} รูป`);
+    });
+  },
+  albumCover: (b) => {
+    const a = albumOf(b.dataset.id), [i] = albumUI.picked;
+    if (!a || i === undefined) return;
+    albumBusy("กำลังตั้งรูปปก…", async () => {
+      await savePhotos(a, [a.photos[i], ...a.photos.filter((_, k) => k !== i)]);
+      albumUI.picked.clear();
+      toast("ตั้งเป็นรูปปกแล้ว");
+    });
+  },
+  albumCaption: (b) => {
+    const a = albumOf(b.dataset.id), [i] = albumUI.picked;
+    if (!a || i === undefined) return;
+    openForm("คำบรรยายรูป", [{ key: "caption", label: "คำบรรยาย", value: a.photos[i].caption || "", hint: "เว้นว่างได้" }], async (r) => {
+      await savePhotos(a, a.photos.map((p, k) => (k === i ? { ...p, caption: r.caption } : p)));
+      albumUI.picked.clear();
+    });
+  },
+  albumAdd: (b) => {
+    const a = albumOf(b.dataset.id);
+    if (!a) return;
+    if (App.drive && !App.drive.connected) return toast("ยังไม่ได้เชื่อม Google Drive ตั้งค่าได้ที่เมนู \"ไฟล์ใน Google Drive\"");
+    const inp = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    document.body.append(inp);
+    inp.oncancel = () => inp.remove();
+    inp.onchange = () => {
+      const files = [...inp.files].filter((f) => f.type.startsWith("image/"));
+      inp.remove();
+      if (!files.length) return toast("เลือกได้เฉพาะไฟล์รูป");
+      albumBusy("กำลังเตรียมรูป…", async () => {
+        let done = 0;
+        const failed = [];
+        for (const [i, f] of files.entries()) { // บันทึกทีละรูป เน็ตหลุดกลางทาง รูปที่ขึ้นแล้วไม่หาย
+          try {
+            const r = await App.uploadFile(f, "albums", (m) => albumSay(`รูปที่ ${i + 1} จาก ${files.length}: ${m}`));
+            await savePhotos(a, [...(a.photos || []), { img: r.img || r.url, url: r.url, caption: "" }]);
+            done++;
+          } catch (e) { failed.push(`${f.name}: ${e.message}`); }
+        }
+        toast(failed.length ? `เพิ่มแล้ว ${done} รูป ไม่สำเร็จ ${failed.length} รูป (${failed[0]})` : `เพิ่มแล้ว ${done} รูป`);
+      });
+    };
+    inp.click();
+  },
+});
+const afterRenderAlbum = App.afterRender;
+App.afterRender = () => { afterRenderAlbum?.(); syncPick(); };
+// ออกจากอัลบั้มแล้วเลิกโหมดจัดการ กันรูปที่เลือกค้างไปอัลบั้มอื่น
+addEventListener("hashchange", () => { if (!location.hash.includes(`id=${albumUI.id}`)) { albumUI.id = null; albumUI.picked.clear(); } }, true);
+
 App.pages.albums = ({ q }) => {
   const albums = [...list("albums")].sort(byDateDesc);
   const isAdmin = App.mode === "admin";
   if (q.id) {
     const a = albums.find((x) => String(x.id) === q.id);
-    if (!a) return empty("ไม่พบอัลบั้มนี้");
-    const ph = a.photos || [];
-    return head(esc(a.title), `${thDate(a.date)} ${ph.length} รูป`, `<a class="btn ghost" href="#/albums">กลับไปทุกอัลบั้ม</a>`) +
-      (a.description ? `<p class="lead">${esc(a.description)}</p>` : "") +
-      (ph.length ? `<div class="photo-grid">${ph.map((p, i) => `<button class="photo" data-act="viewPhoto" data-album="${a.id}" data-i="${i}" aria-label="ดูรูป ${esc(p.caption || i + 1)}"><img src="${esc(p.img || p.url)}" alt="${esc(p.caption || "")}" loading="lazy">${p.caption ? `<span>${esc(p.caption)}</span>` : ""}</button>`).join("")}</div>` : empty("ยังไม่มีรูป")) +
-      (isAdmin ? `<p>${tools("albums", a)}</p>` : "");
+    return a ? albumPage(a, isAdmin) : empty("ไม่พบอัลบั้มนี้");
   }
   return head("อัลบั้มภาพกิจกรรม", `${albums.length} อัลบั้ม ${albums.reduce((s, a) => s + (a.photos || []).length, 0)} รูป`, isAdmin ? addBtn("albums", "สร้างอัลบั้ม") : "") +
     (albums.length ? `<div class="album-grid">${albums.map((a) => {
       const cover = a.photos?.[0];
       return `<article class="album"><a href="#/albums?id=${a.id}" class="album-cover">${cover ? `<img src="${esc(cover.img || cover.url)}" alt="" loading="lazy">` : `<span>ยังไม่มีรูป</span>`}
         <span class="album-count">${(a.photos || []).length} รูป</span></a>
-        <div class="album-body"><h3><a href="#/albums?id=${a.id}">${esc(a.title)}</a></h3><div class="meta">${thDate(a.date)}${isAdmin && a.slideshow !== "ไม่แสดง" ? " · อยู่ในสไลด์โชว์" : ""}</div>${tools("albums", a)}</div></article>`;
+        <div class="album-body"><h3><a href="#/albums?id=${a.id}">${esc(a.title)}</a></h3><div class="meta">${thDate(a.date)}${isAdmin && a.slideshow !== "ไม่แสดง" ? " · อยู่ในสไลด์โชว์" : ""}</div>${isAdmin ? `<a class="btn ghost small album-open" href="#/albums?id=${a.id}">เพิ่ม / ลบรูป</a>` : ""}${tools("albums", a)}</div></article>`;
     }).join("")}</div>` : empty(isAdmin ? "ยังไม่มีอัลบั้ม กด \"สร้างอัลบั้ม\" แล้วลากรูปมาวางได้เลย" : "ยังไม่มีอัลบั้ม"));
 };
 App.actions.viewPhoto = (b) => {
