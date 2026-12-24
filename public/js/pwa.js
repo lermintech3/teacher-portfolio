@@ -67,7 +67,7 @@
           <li>ถ้าไม่มีเมนูนี้ ให้เปิดลิงก์ด้านล่างใน <b>Chrome</b> หรือ <b>Edge</b></li></ol>`;
     const dlg = document.createElement("dialog");
     dlg.className = "install-guide";
-    dlg.innerHTML = `<div class="ig-head"><img src="/admin/icons/icon-192.png" alt=""><div><b>แฟ้มครู</b><span>ติดตั้งเป็นแอปบน${isIOS ? " iPhone / iPad" : "มือถือ"}</span></div></div>
+    dlg.innerHTML = `<div class="ig-head"><img src="/admin/icons/icon-192.png?v=2" alt=""><div><b>แฟ้มครู</b><span>ติดตั้งเป็นแอปบน${isIOS ? " iPhone / iPad" : "มือถือ"}</span></div></div>
       ${steps}
       <div class="ig-link"><code>${url}</code><button type="button" class="btn ghost small" data-copy>คัดลอกลิงก์</button></div>
       <button type="button" class="btn wide" data-close>เข้าใจแล้ว</button>`;
