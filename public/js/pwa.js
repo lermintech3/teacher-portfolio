@@ -16,7 +16,7 @@
   addEventListener("appinstalled", () => { deferred = null; paint(); toast?.("ติดตั้งแอปแล้ว เปิดได้จากหน้าจอโฮม"); });
 
   const BTN = `<button type="button" class="btn small install-btn" data-install><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>ติดตั้งแอปลงมือถือ</button>`;
-  // วางปุ่มในแถบเมนูด้านข้าง และในหน้าเข้าสู่ระบบ
+  // วางปุ่มในแถบเมนูด้านข้าง หน้าเข้าสู่ระบบ และการ์ดบนแดชบอร์ด (ปิดการ์ดแล้วไม่ขึ้นอีก 30 วัน)
   function paint() {
     const show = !standalone();
     const foot = document.querySelector(".admin-foot");
@@ -24,7 +24,17 @@
     const form = document.getElementById("loginForm");
     if (form && show && !form.parentElement.querySelector("[data-install]")) form.insertAdjacentHTML("afterend", BTN.replace("btn small", "btn ghost small"));
     document.querySelectorAll("[data-install]").forEach((b) => (b.hidden = !show));
+    const card = document.querySelector(".install-card");
+    const want = show && !snoozed() && parseHash().route === "admin" && document.body.dataset.auth === "in";
+    if (!want) return card?.remove();
+    if (!card) document.querySelector("#main .band")?.insertAdjacentHTML("beforebegin", `<section class="install-card" aria-label="ติดตั้งแอป">
+      <img src="/admin/icons/icon-192.png?v=3" alt=""><div><b>ติดตั้งแอปแฟ้มครู</b><span>เปิดจากหน้าจอโฮมได้เลย</span></div>
+      <button type="button" class="btn" data-install>ติดตั้ง</button><button type="button" class="install-x" data-install-later aria-label="ปิด ไว้ทีหลัง">×</button></section>`);
   }
+  const SNOOZE = "installLater";
+  function snoozed() { try { return Date.now() < Number(localStorage.getItem(SNOOZE) || 0); } catch { return false; } }
+  const prevAfter = App.afterRender;
+  App.afterRender = () => { prevAfter?.(); paint(); };
   const prevLogin = App.showLogin;
   App.showLogin = (...a) => {
     prevLogin(...a);
@@ -32,6 +42,10 @@
   };
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-install]")) { e.preventDefault(); install(); }
+    if (e.target.closest("[data-install-later]")) {
+      try { localStorage.setItem(SNOOZE, String(Date.now() + 30 * 864e5)); } catch { /* */ }
+      document.querySelector(".install-card")?.remove();
+    }
   });
   addEventListener("DOMContentLoaded", paint);
   paint();
@@ -67,8 +81,9 @@
           <li>ถ้าไม่มีเมนูนี้ ให้เปิดลิงก์ด้านล่างใน <b>Chrome</b> หรือ <b>Edge</b></li></ol>`;
     const dlg = document.createElement("dialog");
     dlg.className = "install-guide";
-    dlg.innerHTML = `<div class="ig-head"><img src="/admin/icons/icon-192.png?v=2" alt=""><div><b>แฟ้มครู</b><span>ติดตั้งเป็นแอปบน${isIOS ? " iPhone / iPad" : "มือถือ"}</span></div></div>
+    dlg.innerHTML = `<div class="ig-head"><img src="/admin/icons/icon-192.png?v=3" alt=""><div><b>แฟ้มครู</b><span>ติดตั้งเป็นแอปบน${isIOS ? " iPhone / iPad" : "มือถือ"}</span></div></div>
       ${steps}
+      ${inApp ? "" : `<p class="note">เคยติดตั้งไว้แล้วและอยากได้ไอคอนใหม่: ลบแอปเดิมออกจากหน้าจอก่อน แล้วติดตั้งอีกครั้ง ข้อมูลไม่หาย</p>`}
       <div class="ig-link"><code>${url}</code><button type="button" class="btn ghost small" data-copy>คัดลอกลิงก์</button></div>
       <button type="button" class="btn wide" data-close>เข้าใจแล้ว</button>`;
     document.body.append(dlg);

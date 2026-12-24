@@ -1,8 +1,8 @@
 // Service worker ของแอปหน้าครู: ทำให้ติดตั้งลงมือถือได้ และเปิดหน้าแอปได้แม้เน็ตหลุดชั่วคราว
 // ดึงจากเน็ตก่อนเสมอ (ได้ของใหม่ทุกครั้งที่มีเน็ต) ใช้ของในเครื่องเฉพาะตอนออฟไลน์
 // ไม่เก็บ /api/ เด็ดขาด เพราะเป็นข้อมูลส่วนตัวที่ต้องล็อกอิน
-const CACHE = "teacher-app-v2";
-const SHELL = ["/admin/", "/css/style.css", "/css/ios.css", "/js/app.js", "/js/admin.js", "/admin/icons/icon-192.png?v=2"];
+const CACHE = "teacher-app-v3";
+const SHELL = ["/admin/", "/css/style.css", "/css/ios.css", "/js/app.js", "/js/admin.js", "/admin/icons/icon-192.png?v=3"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => null).then(() => self.skipWaiting()));
