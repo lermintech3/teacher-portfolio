@@ -23,6 +23,7 @@ public/                 ← หน้าเว็บ (Cloudflare Pages: Build ou
   js/admin.js           ← หน้าครูทุกเมนู ฟอร์ม ตั้งค่าเว็บ ล็อกอิน
   js/ai.js, css/ai.css, src/ai.js, functions/api/admin/ai/ ← AI ผู้ช่วย (ครูใส่ API key เอง: Claude / ChatGPT / Gemini)
   js/sar.js, css/sar.css ← เมนู SAR ตามแบบฟอร์มโรงเรียน ดูตัวอย่าง A4 แบ่งหน้าเอง และพิมพ์/บันทึก PDF
+  js/ux.js              ← ช่องค้นหาในรายการ ค้นหาเมนู แถบเมนูล่างบนมือถือ (โหลดท้ายสุด)
   js/ios.js, css/ios.css ← ส่วนประกอบแบบ iOS: Wheel/Date/Time/Number Picker, Switch, Segmented, Checkbox, Radio, Text Field
   css/style.css
   data/demo.json        ← ข้อมูลตัวอย่าง (ใช้ตอนเริ่มต้นและตอนฐานข้อมูลยังว่าง)

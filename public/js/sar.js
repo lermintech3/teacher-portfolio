@@ -686,9 +686,35 @@
     }
     fitZoom(book);
   }
+  // มือถือ: เล่มย่อจนปุ่มในเล่มแตะไม่ได้ จึงมีรายการหัวข้อให้แตะแก้ และปุ่มขยายเล่มเท่าขนาดจริง (เลื่อนซ้ายขวาได้)
+  let BIG = false, openList = false;
+  const outline = (book) => {
+    const box = document.getElementById("sarOutline");
+    if (!box) return;
+    const clean = (el) => { const c = el.cloneNode(true); c.querySelectorAll(".sar-edit").forEach((x) => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); };
+    let last = "ปก";
+    const items = [];
+    book.querySelectorAll(".sar-title, .sar-h, .sar-edit").forEach((el) => {
+      if (!el.matches(".sar-edit")) { last = clean(el) || last; return; }
+      const own = el.closest(".sar-title, .sar-h");
+      const label = el.textContent.trim();
+      items.push({ el, name: own ? clean(own) : last, label: label === "แก้ไข" ? (el.dataset.auto ? "ข้อมูลอัตโนมัติ" : "") : label });
+    });
+    box.innerHTML = `<details ${openList ? "open" : ""}><summary><b>แก้ไขทีละหัวข้อ</b><span class="meta">${items.length} จุด</span></summary>
+      <div class="sar-list">${items.map((x, i) => `<button type="button" data-sar-go="${i}"><span>${esc(x.name)}${x.label ? `<small>${esc(x.label)}</small>` : ""}</span><i aria-hidden="true">›</i></button>`).join("")}</div></details>
+      <button type="button" class="btn ghost" data-sar-big aria-pressed="${BIG}">${BIG ? "ย่อเล่มให้พอดีจอ" : "ขยายเล่มเพื่อแตะติ๊กในตาราง"}</button>`;
+    box.querySelector("details").ontoggle = (e) => { openList = e.target.open; };
+    box.onclick = (e) => {
+      const go = e.target.closest("[data-sar-go]");
+      if (go) return items[go.dataset.sarGo].el.click();
+      if (e.target.closest("[data-sar-big]")) { BIG = !BIG; book.parentElement.classList.toggle("big", BIG); fitZoom(book); outline(book); }
+    };
+    book.parentElement.classList.toggle("big", BIG);
+  };
   const fitZoom = (book) => {
     const w = book.parentElement?.clientWidth || 0;
     const pw = book.querySelector(".sar-page")?.offsetWidth || 794;
+    if (BIG) return book.style.setProperty("--z", "1");
     book.style.setProperty("--z", w && w < pw + 32 ? String(Math.max(0.35, (w - 16) / pw)) : "1");
   };
 
@@ -707,7 +733,7 @@
     return head(`SAR ปีการศึกษา ${esc(Y)}`, "ดูตัวอย่างตามแบบฟอร์มโรงเรียน แตะช่องในตารางเพื่อติ๊ก ✓ ปุ่มแก้ไขข้างหัวข้อจะไม่ติดไปตอนพิมพ์ (ปุ่มสีเขียว = ข้อมูลดึงจากเมนูอื่นอัตโนมัติ)",
       `<button class="btn" data-act="sarPrint">พิมพ์ / บันทึกเป็น PDF</button>${copy}`) +
       modeBar + `<div class="filters">${years.map((y) => `<button data-year="${y}" class="${y === Y ? "on" : ""}">ปี ${y}${has(y) ? "" : " (ยังไม่กรอก)"}</button>`).join("")}</div>` +
-      `<div class="sar-wrap"><div class="sar-book" id="sarBook"><p class="empty">กำลังจัดหน้า…</p></div></div>`;
+      `<div class="sar-outline" id="sarOutline"></div><div class="sar-wrap"><div class="sar-book" id="sarBook"><p class="empty">กำลังจัดหน้า…</p></div></div>`;
   };
   // จัดหน้าหลังวาดหน้าเสร็จ (รอฟอนต์โหลดก่อน ความสูงจะได้ถูก)
   const prevAfter = App.afterRender;
@@ -725,6 +751,7 @@
     if (!book.isConnected) return;
     book.style.setProperty("--z", "1");
     paginate(book, buildBlocks());
+    outline(book);
     if (keepY !== null) { window.scrollTo(0, keepY); keepY = null; }
   }
   const rerender = () => { keepY = window.scrollY; render(); };

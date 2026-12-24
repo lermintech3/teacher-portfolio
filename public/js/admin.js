@@ -179,15 +179,33 @@ App.itemTools = (key, item) => {
   if (!item || item.id === undefined) return "";
   const vis = PRIVATE_ONLY.has(key)
     ? ""
-    : `<button class="vis ${item.vis === "public" ? "v-public" : "v-private"}" data-act="vis" data-key="${key}" data-id="${item.id}" title="แตะเพื่อสลับ">${VIS_LABEL[item.vis] || "ส่วนตัว"}</button>`;
+    : `<button class="vis-sw" role="switch" aria-checked="${item.vis === "public"}" data-act="vis" data-key="${key}" data-id="${item.id}" aria-label="เผยแพร่สาธารณะ"><i></i><span>${VIS_LABEL[item.vis] || "ส่วนตัว"}</span></button>`;
   const file = safeUrl(item.file);
   const att = file ? `<a class="ico" href="${esc(file)}" target="_blank" rel="noopener">ไฟล์แนบ</a>` : "";
-  return `<span class="acts">${vis}${att}<button class="ico" data-act="edit" data-key="${key}" data-id="${item.id}">แก้ไข</button><button class="ico del" data-act="del" data-key="${key}" data-id="${item.id}">ลบ</button></span>`;
+  return `<span class="acts">${vis}${att}<button class="ico" data-act="edit" data-key="${key}" data-id="${item.id}">แก้ไข</button><button class="ico more" data-act="more" data-key="${key}" data-id="${item.id}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button></span>`;
+};
+const itemName = (item) => item.title || item.name || item.event || item.topic || item.student || item.no || "รายการนี้";
+// ⋯ ตัวเลือกเพิ่มเติม: แยกปุ่มลบออกจากปุ่มแก้ไข กันกดผิด
+App.actions.more = (b) => {
+  const item = findItem(b.dataset.key, b.dataset.id);
+  if (!item) return;
+  const d = document.createElement("dialog");
+  d.className = "ask";
+  d.innerHTML = `<h2>${esc(itemName(item))}</h2><div class="ask-list"><button type="button" class="btn ghost" data-m="edit">แก้ไข</button><button type="button" class="btn danger" data-m="del">ลบรายการนี้</button><button type="button" class="btn ghost" data-m="">ปิด</button></div>`;
+  document.body.append(d);
+  d.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-m]");
+    if (!m && e.target !== d) return;
+    d.close();
+    if (m?.dataset.m) App.actions[m.dataset.m](b);
+  });
+  d.addEventListener("close", () => d.remove());
+  d.showModal();
 };
 App.actions.edit = (b) => App.editItem(b.dataset.key, findItem(b.dataset.key, b.dataset.id));
 App.actions.del = async (b) => {
   const item = findItem(b.dataset.key, b.dataset.id);
-  if (!item || !confirm(`ลบ "${item.title || item.name || item.event || item.no || "รายการนี้"}" ใช่ไหม? ลบแล้วกู้คืนไม่ได้`)) return;
+  if (!item || !(await App.ask({ title: `ลบ "${itemName(item)}" ไหม`, text: "ลบแล้วกู้คืนไม่ได้", ok: "ลบ", danger: true }))) return;
   try {
     await api("DELETE", `/api/admin/item/${item.id}`);
     App.DATA[b.dataset.key] = arr(b.dataset.key).filter((i) => i !== item);
@@ -197,6 +215,9 @@ App.actions.del = async (b) => {
 };
 App.actions.vis = async (b) => {
   const item = findItem(b.dataset.key, b.dataset.id);
+  if (!item) return;
+  // เปิดสาธารณะต้องยืนยันก่อน ส่วนการซ่อนทำได้ทันที
+  if (item.vis !== "public" && !(await App.ask({ title: "เผยแพร่รายการนี้ไหม", text: `"${itemName(item)}" จะแสดงในหน้าสาธารณะ ทุกคนที่มีลิงก์เปิดดูได้`, ok: "เผยแพร่" }))) return;
   try {
     Object.assign(item, await api("PATCH", `/api/admin/item/${item.id}`, { vis: item.vis === "public" ? "private" : "public" }));
     toast(item.vis === "public" ? "แสดงในหน้าสาธารณะแล้ว" : "ซ่อนจากหน้าสาธารณะแล้ว");
@@ -584,10 +605,10 @@ App.pages["admin/grades"] = () => {
   return head("การวัดผล (ปพ.5)", `${esc(g.subject || "ยังไม่ได้ตั้งวิชา")} ห้อง ${esc(g.room || "-")} คะแนนเฉลี่ย ${avg} จาก 100 ตัดเกรดอัตโนมัติ`,
     `<button class="btn ghost" data-act="editCourse">ตั้งค่าวิชา</button>`) +
     (rows.length ? table([{ label: "เลขที่", key: "no", cls: "num" }, { label: "ชื่อ", key: "name" },
-      ...g.parts.map((p, i) => ({ label: `${esc(p.label)} (${p.max})`, cls: "num", render: (r) => esc(r.sc[i] ?? "") })),
+      ...g.parts.map((p, i) => ({ label: `${esc(p.label)} (${p.max})`, cls: "num part", render: (r) => esc(r.sc[i] ?? "") })),
       { label: "รวม", cls: "num strong", render: (r) => (r.sc.length ? r.total : "") },
       { label: "เกรด", cls: "num", render: (r) => (r.grade === "-" ? "" : `<span class="grade g${r.grade.replace(".", "")}">${r.grade}</span>`) },
-      { label: "", cls: "nowrap", render: (r) => `<span class="acts"><button class="ico" data-act="editScore" data-no="${esc(r.no)}">กรอกคะแนน</button></span>` }], rows)
+      { label: "", cls: "nowrap", render: (r) => `<span class="acts"><button class="ico" data-act="editScore" data-no="${esc(r.no)}">กรอกคะแนน</button></span>` }], rows, "grade-table")
       : empty(`ยังไม่มีรายชื่อนักเรียน เพิ่มได้ที่เมนู <a href="#/attendance">รายชื่อและเช็กชื่อ</a>`)) +
     (graded.length ? `<h2>การกระจายเกรด</h2><div class="bars">${dist.map(([k, n]) => `
       <div class="bar-row"><span>${k}</span><div class="bar"><i style="width:${(n / maxN) * 100}%"></i></div><b>${n}</b></div>`).join("")}</div>` : "") +
@@ -868,7 +889,7 @@ App.pages["admin/pa"] = ({ q }) => {
       `<a class="btn ghost" href="#/evidence">คลังหลักฐาน</a><a class="btn ghost" href="#/settings">แก้ตัวชี้วัด</a>${addBtn("evidence", "เพิ่มหลักฐาน")}`) +
     `<div class="panel pa-overview"><div class="meter big"><i style="width:${pct}%"></i></div>
       <div class="pa-legend">${["public", "private", "none"].map((s) => `<span class="st st-${s}"><i></i>${ST_LABEL[s]} <b>${n(s)}</b></span>`).join("")}</div>
-      ${n("private") ? `<p class="meta">ตัวชี้วัดที่ "มีแต่ยังไม่เผยแพร่" จะไม่แสดงในหน้าสาธารณะ แตะป้าย "ส่วนตัว" ที่หลักฐานเพื่อเผยแพร่</p>` : ""}</div>` +
+      ${n("private") ? `<p class="meta">ตัวชี้วัดที่ "มีแต่ยังไม่เผยแพร่" จะไม่แสดงในหน้าสาธารณะ แตะสวิตช์ "ส่วนตัว" ที่หลักฐานเพื่อเผยแพร่</p>` : ""}</div>` +
     tabs(PA, cnt) +
     shownAspects(PA).map((d) => `<section class="panel"><h2><span class="pa-tab-no">${d.no}</span>${esc(d.title)}</h2>
       <div class="stack">${d.items.map(([code, name]) => { const it = of(code); return `<div class="pa-row st-${st[code]}">
@@ -1063,7 +1084,7 @@ const SHARE_KEYS = [["responsibilities", "งานที่รับผิด�
 App.pages["admin/sharing"] = () => {
   const n = (k, v) => arr(k).filter((i) => i.vis === v).length;
   const site = `${location.origin}/${SITE}`;
-  return head("การเผยแพร่", "แตะป้าย \"ส่วนตัว / สาธารณะ\" ในแต่ละรายการเพื่อสลับ ค่าเริ่มต้นของรายการใหม่คือส่วนตัว", addBtn("reports", "เพิ่มรายงาน SAR / PA")) +
+  return head("การเผยแพร่", "แตะสวิตช์ \"ส่วนตัว / สาธารณะ\" ในแต่ละรายการเพื่อสลับ ค่าเริ่มต้นของรายการใหม่คือส่วนตัว", addBtn("reports", "เพิ่มรายงาน SAR / PA")) +
     `<div class="cols">
       <section class="panel"><h2>หน้าสาธารณะ</h2>
         <p>ทุกคนที่มีลิงก์เปิดดูได้ รวมถึงผู้บริหารและกรรมการประเมิน</p>
@@ -1363,7 +1384,7 @@ App.actions.resetSettings = async () => {
 
 // ---------- เข้าสู่ระบบ และเริ่มต้นครั้งแรก ----------
 App.banner = () =>
-  App.mode === "admin" && JSON.stringify(App.DATA).includes("(ตัวอย่าง)")
+  App.mode === "admin" && parseHash().route === "admin" && JSON.stringify(App.DATA).includes("(ตัวอย่าง)")
     ? `<div class="notice">ยังมีข้อมูลตัวอย่างอยู่ แก้หรือลบรายการที่ขึ้นต้นด้วย "(ตัวอย่าง)" ก่อนให้คนอื่นดูหน้าสาธารณะ</div>`
     : "";
 

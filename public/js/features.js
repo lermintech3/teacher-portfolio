@@ -412,9 +412,9 @@ Object.assign(App.actions, {
     document.querySelectorAll(".photo.pick").forEach((el) => el.setAttribute("aria-pressed", String(albumUI.picked.has(Number(el.dataset.i)))));
     syncPick();
   },
-  albumDel: (b) => {
+  albumDel: async (b) => {
     const a = albumOf(b.dataset.id), n = albumUI.picked.size;
-    if (!a || !n || !confirm(`เอา ${n} รูปออกจากอัลบั้ม "${a.title}" ใช่ไหม?\nไฟล์ต้นฉบับยังอยู่ใน Google Drive`)) return;
+    if (!a || !n || !(await App.ask({ title: `เอา ${n} รูปออกจากอัลบั้มไหม`, text: "ไฟล์ต้นฉบับยังอยู่ใน Google Drive", ok: "ลบรูป", danger: true }))) return;
     albumBusy(`กำลังลบ ${n} รูป…`, async () => {
       await savePhotos(a, a.photos.filter((_, i) => !albumUI.picked.has(i)));
       albumUI.picked.clear();
@@ -466,8 +466,6 @@ Object.assign(App.actions, {
     inp.click();
   },
 });
-const afterRenderAlbum = App.afterRender;
-App.afterRender = () => { afterRenderAlbum?.(); syncPick(); };
 // ออกจากอัลบั้มแล้วเลิกโหมดจัดการ กันรูปที่เลือกค้างไปอัลบั้มอื่น
 addEventListener("hashchange", () => { if (!location.hash.includes(`id=${albumUI.id}`)) { albumUI.id = null; albumUI.picked.clear(); } }, true);
 

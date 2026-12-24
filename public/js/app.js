@@ -201,9 +201,16 @@ const filterBar = (values, current, attr) =>
         .join("")}</div>`;
 
 // ตารางทั่วไป: cols = [{label, key | render, cls}]
-const table = (cols, rows) =>
+// มือถือ: แต่ละแถวเป็นการ์ดย่อ คอลัมน์หลัก (main) เป็นหัวการ์ด ที่เหลือเรียงต่อกันในบรรทัด
+const MAIN_COL = /^(ชื่อ|เรื่อง|หลักฐาน|นักเรียน|รายงาน|เมนู|วุฒิ)/;
+const table = (cols, rows, cls = "") => {
+  const mainI = Math.max(0, cols.findIndex((c) => MAIN_COL.test(c.label)));
+  cols = cols.map((c, i) => ({ ...c, cls: `${c.cls || ""}${i === mainI ? " main-col" : ""}${c.label ? "" : " act-col"}`.trim() }));
+  return tableHTML(cols, rows, cls);
+};
+const tableHTML = (cols, rows, cls) =>
   rows.length
-    ? `<div class="table-wrap"><table class="data"><thead><tr>${cols.map((c) => `<th class="${c.cls || ""}">${c.label}</th>`).join("")}</tr></thead>
+    ? `<div class="table-wrap"><table class="data ${cls}"><thead><tr>${cols.map((c) => `<th class="${c.cls || ""}">${c.label}</th>`).join("")}</tr></thead>
        <tbody>${rows.map((r, i) => `<tr>${cols.map((c) => `<td class="${c.cls || ""}" data-label="${esc(c.label)}">${c.render ? c.render(r, i) : esc(r[c.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : empty();
 
@@ -215,6 +222,37 @@ const toast = (msg) => {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
 };
+
+// กล่องถามยืนยัน คืน Promise<true/false> (ใช้แทน confirm ของเบราว์เซอร์)
+App.ask = ({ title, text = "", ok = "ตกลง", cancel = "ยกเลิก", danger = false }) => new Promise((resolve) => {
+  const d = document.createElement("dialog");
+  d.className = "ask";
+  d.innerHTML = `<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="ask-btns"><button type="button" class="btn ghost" data-a="0" autofocus>${esc(cancel)}</button><button type="button" class="btn ${danger ? "danger-solid" : ""}" data-a="1">${esc(ok)}</button></div>`;
+  document.body.append(d);
+  let yes = false;
+  d.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]");
+    if (b) yes = b.dataset.a === "1";
+    if (b || e.target === d) d.close();
+  });
+  d.addEventListener("close", () => { d.remove(); resolve(yes); });
+  d.showModal();
+});
+
+// กันข้อมูลที่พิมพ์ค้างหาย: จำค่าตอนเปิดฟอร์ม ถ้าเปลี่ยนแล้วกดยกเลิก / Esc / ปิดหน้า จะถามก่อน
+let formStart = null;
+const formState = () => new URLSearchParams([...new FormData($("#sheetForm"))].filter(([, v]) => typeof v === "string")).toString();
+const formDirty = () => !!$("#sheet")?.open && formStart !== null && formState() !== formStart;
+const askDiscard = async (dlg) => {
+  if (await App.ask({ title: "ทิ้งข้อมูลที่พิมพ์ไว้ไหม", text: "ข้อมูลที่แก้ในฟอร์มนี้ยังไม่ได้บันทึก", ok: "ทิ้งข้อมูล", cancel: "กลับไปแก้ต่อ", danger: true })) dlg.close();
+};
+const guardForm = (dlg) => {
+  formStart = null;
+  setTimeout(() => { formStart = formState(); }, 60); // รอช่องที่ใส่เพิ่มหลังเปิดฟอร์ม
+  dlg.oncancel = (e) => { if (e.target === dlg && formDirty()) { e.preventDefault(); askDiscard(dlg); } };
+  dlg.onclose = () => { formStart = null; };
+};
+addEventListener("beforeunload", (e) => { if (formDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 // ฟอร์มเพิ่ม/แก้ข้อมูล: fields = [{key, label, type?, options?, required?, value?}]
 // onSave(rec) คืน Promise — บันทึกสำเร็จแล้วค่อยปิดฟอร์ม
@@ -228,8 +266,12 @@ const openForm = (title, fields, onSave) => {
   iOS.wire(form);
   form.querySelectorAll(".drop:not([data-multi])").forEach((z) => wireDrop(z, okBtn));
   App.wireExtras?.(form, okBtn);
+  guardForm(dlg);
   form.onsubmit = async (e) => {
-    if (e.submitter?.value !== "ok") return;
+    if (e.submitter?.value !== "ok") {
+      if (formDirty()) { e.preventDefault(); askDiscard(dlg); }
+      return;
+    }
     e.preventDefault();
     const missing = iOS.missingRequired(form)
       || [...form.querySelectorAll("input[required], textarea[required]")].find((i) => !i.value.trim())?.closest(".ios-cell")?.querySelector(".ios-label")?.textContent.replace("*", "").trim();
