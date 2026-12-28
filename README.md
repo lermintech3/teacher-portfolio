@@ -26,6 +26,7 @@ public/                 ← หน้าเว็บ (Cloudflare Pages: Build ou
   js/ux.js              ← ช่องค้นหาในรายการ ค้นหาเมนู แถบเมนูล่างบนมือถือ (โหลดท้ายสุด)
   js/ios.js, css/ios.css ← ส่วนประกอบแบบ iOS: Wheel/Date/Time/Number Picker, Switch, Segmented, Checkbox, Radio, Text Field
   css/style.css
+  css/tech.css          ← ชุดสี "ครูคอม พรีเมียม" พื้นเข้มทั้งเว็บ (เลือกใน ตั้งค่าเว็บ → ธีมและไอคอน)
   data/demo.json        ← ข้อมูลตัวอย่าง (ใช้ตอนเริ่มต้นและตอนฐานข้อมูลยังว่าง)
 functions/api/          ← API (Cloudflare Pages Functions)
   public.js             GET  /api/public?site=<slug> ข้อมูลสาธารณะของคนนั้นเท่านั้น

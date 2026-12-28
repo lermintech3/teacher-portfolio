@@ -1,0 +1,167 @@
+/* ==========================================================================
+   ชุดสี "ครูคอม พรีเมียม" — พื้นเข้มทั้งเว็บ (โหลดหลัง premium.css)
+   - ทำงานเฉพาะเมื่อครูเลือกชุดสีนี้ (html[data-tone="dark"]) ชุดสีอื่นไม่เปลี่ยน
+   - ใช้เฉพาะบนจอ หน้าพิมพ์และรูปเล่ม SAR ยังเป็นกระดาษขาว
+   - สีฟ้าไฟฟ้า (--brand) คือปุ่มกด สีประจำเมนู (--c) อยู่ที่ไอคอน ตัวเลข และเส้นลายวงจร
+   - ไฟล์ CSS อื่นใช้ --mix-bg / --mix-ink / --surface-1 แทนสีขาวและกรมท่า จึงกลับโทนได้จากที่นี่
+   ========================================================================== */
+@media screen {
+html[data-tone="dark"] {
+  color-scheme: dark;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ink: #e9f1fb; --muted: #9db0cb; --paper: #070c16; --surface: #0e1626; --surface-1: #0e1626; --surface-2: #152036;
+  --line: #1f2d46; --navy: #04101f; --mix-bg: #0e1626; --mix-ink: #ffffff; --on: #04121f;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, .03) inset; --shadow-2: 0 18px 40px -12px rgba(0, 0, 0, .7);
+  --r-card: 16px; --r-ctl: 10px;
+  --brand-btn: var(--brand, #35c9f5); --brand-btn-h: #7fe0ff; --brand-ink: #7fdcfb; --brand-tint: #10283a;
+  --ios-bg: #0a111e; --ios-cell: #0e1626; --ios-blue: #35c9f5; --ios-sep: #1f2d46; --ios-label2: #9db0cb; --ios-fill: #1b2942;
+  --ok-bg: #0d2e26; --ok: #6ee7b7; --wait-bg: #33270d; --wait: #fcd34d; --bad-bg: #3a171c; --bad: #ff9a94; --info-bg: #14264a; --info: #a5c4ff;
+}
+html[data-tone="dark"] :is(body, .card, .panel, .stat, .band, .feat, .album, .badge, .fb-card, .sv-q, .st-loc, .ev-card, .pa-ind, .table-wrap,
+.btn, .tag, .nav a, .filters button, .pa-tabs button, .st-tabs button, .seg button) {
+  --c-deep: color-mix(in srgb, var(--c) 78%, #fff);
+  --c-tint: color-mix(in srgb, var(--c) 14%, #0e1626);
+  --c-soft: color-mix(in srgb, var(--c) 42%, #0e1626);
+}
+
+/* พื้นหลัง: จุดกริดละเอียดกับแสงบนสุดจุดเดียว */
+html[data-tone="dark"] { background: var(--paper); }
+html[data-tone="dark"] body {
+  min-height: 100vh; color: var(--ink);
+  background: radial-gradient(900px 420px at 72% -120px, rgba(53, 201, 245, .13), transparent 70%), radial-gradient(circle, rgba(140, 170, 215, .1) 1px, transparent 1.4px) 0 0 / 26px 26px;
+}
+html[data-tone="dark"] * { scrollbar-color: #2b3d5e transparent; }
+html[data-tone="dark"] ::selection { background: #14587a; color: #fff; }
+
+/* ---------- แถบเมนู ---------- */
+html[data-tone="dark"] .sidebar { background: #0a111e; }
+html[data-tone="dark"] .nav a { color: #c3d0e4; }
+html[data-tone="dark"] .nav a:hover { background: var(--surface-2); color: #fff; }
+html[data-tone="dark"] .nav a.active { background: var(--c-tint); color: #fff; box-shadow: inset 3px 0 0 var(--c); }
+html[data-tone="dark"] .scrim { background: rgba(2, 6, 12, .7) !important; }
+html[data-tone="dark"] :is(.avatar, .hero-photo):not(.photo) { background: var(--brand-tint) !important; color: var(--brand) !important; }
+html[data-tone="dark"][data-icons="solid"] :is(.nav, .set-row) .nav-ico { stroke: var(--on); }
+html[data-tone="dark"][data-icons] .stat .nav-ico { stroke: var(--c-deep); }
+html[data-tone="dark"][data-icons] .quick .nav-ico { stroke: currentColor; }
+
+/* ---------- หัวหน้าเพจ: path ของหน้า + ลายวงจร ---------- */
+html[data-tone="dark"] :is(.band, .hero[class], .pa-hero) {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--c) 13%, #0e1626), #0b1322 62%); box-shadow: inset 0 0 0 1px var(--line);
+}
+html[data-tone="dark"] .hero[class] { --c: var(--brand); }
+html[data-tone="dark"] .band::after {
+  content: ""; display: block; inset: 0 0 0 auto; width: min(420px, 60%); height: auto; border: 0; border-radius: 0; background: var(--c); opacity: .2;
+  -webkit-mask: var(--pcb) right center / auto 210px no-repeat; mask: var(--pcb) right center / auto 210px no-repeat;
+  --pcb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 210' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M420 24H330l-28 28H196M420 44h-78l-28 28h-54M420 64h-66l-46 46H148M420 104h-92l-24 24h-70M420 124h-80l-40 40H190M420 144h-68l-40 40h-64M420 184h-52l-14 14h-40'/%3E%3Cg fill='%23000' stroke='none'%3E%3Ccircle cx='192' cy='52' r='4'/%3E%3Ccircle cx='256' cy='72' r='4'/%3E%3Ccircle cx='144' cy='110' r='4'/%3E%3Ccircle cx='230' cy='128' r='4'/%3E%3Ccircle cx='186' cy='164' r='4'/%3E%3Ccircle cx='244' cy='184' r='4'/%3E%3Ccircle cx='310' cy='198' r='4'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-tone="dark"] .band-text::before, html[data-tone="dark"] .hero h1::before {
+  content: var(--path, ""); display: block; font: 500 .84rem/1.6 var(--mono); color: color-mix(in srgb, var(--c) 80%, #fff); overflow-wrap: anywhere;
+}
+html[data-tone="dark"] .band h1 { color: #fff; }
+html[data-tone="dark"] .band-ico { background: var(--c-tint); box-shadow: inset 0 0 0 1px var(--c-soft); }
+html[data-tone="dark"][data-icons] .band-ico .nav-ico { stroke: var(--c); }
+html[data-tone="dark"] .hero .who, html[data-tone="dark"] .hero .slogan { color: var(--ink); }
+html[data-tone="dark"] .hero .slogan { margin-top: 14px; }
+html[data-tone="dark"] .hero .who .meta { color: var(--muted); }
+html[data-tone="dark"] .hero .hero-photo { box-shadow: 0 0 0 1px var(--brand), 0 0 0 6px rgba(53, 201, 245, .14); }
+html[data-tone="dark"] .hero .tag.solid { background: var(--surface-2); color: #d6e4f6; box-shadow: inset 0 0 0 1px #2a3b5a; }
+html[data-tone="dark"] .pa-hero-stats div { background: var(--surface-2); }
+html[data-tone="dark"] .banner-preview[class] { background: var(--brand-tint); color: var(--ink); }
+
+/* ---------- การ์ด ตัวเลข ---------- */
+html[data-tone="dark"] .quote { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+html[data-tone="dark"] .quote b { color: #f5c451; }
+html[data-tone="dark"] .quote::before { color: #f5c451; }
+html[data-tone="dark"] .stat b, html[data-tone="dark"] .sat-score > b { font-family: "IBM Plex Mono", var(--display); font-weight: 500; letter-spacing: -.02em; }
+html[data-tone="dark"] .empty { border-color: #2a3b5a; }
+html[data-tone="dark"] .item { border-left-color: var(--c); }
+html[data-tone="dark"] .sat-stars svg { fill: #2a3b5a; }
+html[data-tone="dark"] .sat-stars i svg { fill: #f5c451; }
+html[data-tone="dark"] .hb-bg[style*="#ffffff"] { --hb-bg: #0e1626 !important; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-tone="dark"] .hb-bg { border-radius: 20px; background: #0b1322; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-tone="dark"] .hb-bg[style*="#f1edfe"] { background: #13152c; }
+html[data-tone="dark"] .hb-bg[style*="#e7f4fd"] { background: #0c1a2e; }
+html[data-tone="dark"] .hb-bg[style*="#e5f8f0"] { background: #0a1e1f; }
+html[data-tone="dark"] .hb-bg[style*="#fff5d9"] { background: #1b1814; }
+html[data-tone="dark"] .hb-bg[style*="#fdecf4"] { background: #1c1322; }
+html[data-tone="dark"] .hb-bg[style*="#fff0e5"] { background: #1d1618; }
+html[data-tone="dark"] .hb-embed, html[data-tone="dark"] .slideshow, html[data-tone="dark"] .ev-d-media { background: #0a111e; }
+
+/* ---------- ปุ่ม แท็บ ป้าย: พื้นสว่างใช้ตัวหนังสือเข้ม ---------- */
+html[data-tone="dark"] :is(.btn:not(.ghost, .danger, .danger-solid), .ios-bar-btn.strong, .ev-d-btn, .pa-code, .gal-cover, .st-tabs button.on, .ios-chip[aria-pressed="true"],
+  .pa-aspect-no, .pa-aspect .pa-ind.open .pa-ind-code, .pa-tabs button[style][aria-selected="true"] .pa-tab-no, .ev-d-ind[style] b) { color: var(--on); font-weight: 600; }
+html[data-tone="dark"] :is(.pa-aspect-no, .pa-aspect .pa-ind.open .pa-ind-code, .pa-tabs button[style][aria-selected="true"] .pa-tab-no, .ev-d-ind[style] b) { background: color-mix(in srgb, var(--a) 60%, #fff); }
+html[data-tone="dark"] .btn.ghost { color: var(--brand-ink); box-shadow: inset 0 0 0 1px #2a3b5a; }
+html[data-tone="dark"] :is(.btn.danger, .ico.del) { color: var(--bad); box-shadow: inset 0 0 0 1px #5a2a31; }
+html[data-tone="dark"] :is(.btn.danger, .ico.del, .hb-del):hover { background: var(--bad-bg) !important; color: var(--bad) !important; }
+html[data-tone="dark"] .btn.danger-solid { background: #c62828; color: #fff; }
+html[data-tone="dark"] :is(.ico, .hb-btn, .ios-value) { background: #1a2740; color: var(--ink); }
+html[data-tone="dark"] .ico.del { background: none; }
+html[data-tone="dark"] :is(.filters, .seg, .sar-mode, .modes, .pa-tabs, .pa-bar .pa-tabs, .ios-seg) { background: #0a111e; box-shadow: inset 0 0 0 1px var(--line); }
+html[data-tone="dark"] :is(.filters button, .seg button, .st-tabs button, .pa-tabs button, .pa-tabs button[style], .ios-seg button, .modes a, .sar-mode button) { color: #b9c8de; }
+html[data-tone="dark"] :is(.filters button, .seg button, .pa-tabs button):hover { background: var(--surface-2); color: #fff; }
+html[data-tone="dark"] :is(.filters button.on, .seg button[aria-pressed="true"], .modes a.on, .sar-mode button[aria-checked="true"], .pa-tabs button[aria-selected="true"], .pa-tabs button[style][aria-selected="true"], .ios-seg-thumb) {
+  background: #1d2d49; color: #fff; box-shadow: inset 0 0 0 1px #34507c;
+}
+html[data-tone="dark"] .st-tabs button.on { background: var(--c-tint); color: #fff; }
+html[data-tone="dark"] :is(.ai-btn, .ai-page-btn) { color: var(--brand-ink) !important; }
+
+/* สถานะ */
+html[data-tone="dark"] :is(.v-public, .a-ok, .grade.g4, .grade.g35, .order-prog.ok, .duty-st.done, .sar-mode-note, .hb-eye[aria-pressed=true]) { background: var(--ok-bg); color: var(--ok); }
+html[data-tone="dark"] :is(.v-private, .duty-st.todo, .hb-off-tag, .hb-eye[aria-pressed=false]){ background: #1a2740; color: #b9c8de; }
+html[data-tone="dark"] :is(.notice, .a-late, .order-prog.wait, .duty-st.doing) { background: var(--wait-bg); color: var(--wait); }
+html[data-tone="dark"] :is(.private-note, .a-miss, .grade.g0, .grade.g1, .deadline.soon) { background: var(--bad-bg); color: var(--bad); }
+html[data-tone="dark"] :is(.a-leave, .order-prog.year, .duty-st.year) { background: var(--info-bg); color: var(--info); }
+html[data-tone="dark"] :is(.warn, .meta.warn, .deadline.soon b, .auth-err, .drop-status.err, .st-err, .st-msg.err, .ai-status.err, .duty .meta.late, .ios-label .req) { color: var(--bad); }
+html[data-tone="dark"] :is(.drop-status.ok, .ai-status.ok, .vis-sw[aria-checked="true"]) { color: var(--ok); }
+html[data-tone="dark"] .ai-status.warn { color: var(--wait); }
+html[data-tone="dark"] .pa-row.st-none .pa-row-head .pa-code.pa-code { background: #1a2740; color: #b9c8de; }
+html[data-tone="dark"] .vis-sw i { background: #33466a; }
+html[data-tone="dark"] .vis-sw[aria-checked="true"] i { background: #17a673; }
+
+/* ---------- ฟอร์ม ค้นหา ---------- */
+html[data-tone="dark"] :is(dialog.sheet, dialog.ios-picker) { background: var(--ios-bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 30px 80px -20px #000; }
+html[data-tone="dark"] :is(dialog.sheet, dialog.ios-picker, dialog.ask)::backdrop { background: rgba(2, 6, 12, .72); }
+html[data-tone="dark"] dialog.ask { box-shadow: 0 0 0 1px var(--line), 0 30px 80px -20px #000; }
+html[data-tone="dark"] :is(.ios-text .ios-input-wrap, .field input:not([type=checkbox], [type=radio], [type=file]), .field select, .hb-opt select, .hb-opt input[type=text]) { background-color: #0a111e; color: var(--ink); border-color: #2a3b5a; box-shadow: inset 0 0 0 1px #2a3b5a; }
+html[data-tone="dark"] .ios-text .ios-input-wrap:focus-within { box-shadow: inset 0 0 0 2px var(--brand); }
+html[data-tone="dark"] .ios-cell :is(input, textarea) { color: var(--ink); }
+html[data-tone="dark"] .ios-cell :is(input, textarea)::placeholder { color: #7f93b2; }
+html[data-tone="dark"] :is(.find input, .nav-find input) { background-color: #0a111e; border-color: #2a3b5a; }
+html[data-tone="dark"] .drop { border-color: #34507c; }
+html[data-tone="dark"] .ios-cell.ai-filled { background: #14203a; }
+html[data-tone="dark"] .ios-cell.ai-unsure { background: #2a2210; }
+html[data-tone="dark"] .ios-cell.ai-unsure .ios-label::after { color: var(--wait); }
+html[data-tone="dark"] :is(.ai-warn, .ai-free) { background: var(--surface); box-shadow: inset 0 0 0 1px #3a4a68; }
+html[data-tone="dark"] .ext-dlg { background: var(--surface); color: var(--ink); }
+
+/* ---------- ตาราง ---------- */
+html[data-tone="dark"] .data tbody tr:hover td { background: var(--surface-2); }
+html[data-tone="dark"] .sched-wrap { background: var(--surface); }
+html[data-tone="dark"] .sched.cute .sc-card { color: var(--ink); }
+html[data-tone="dark"] .sched.cute td.empty-cell { background: #0a111e; }
+html[data-tone="dark"] .sched.cute :is(td.lunch, th.lunch span) { background: var(--wait-bg); color: var(--wait); }
+html[data-tone="dark"] .sched.cute th.lunch small { color: var(--wait); }
+html[data-tone="dark"] .sched.cute th.day.today span { background: var(--brand); color: var(--on); }
+html[data-tone="dark"] .sl-item, html[data-tone="dark"] .sl-item :is(b, em, i, small) { color: var(--ink); }
+html[data-tone="dark"] .sl-item i { background: var(--surface-2); }
+@media (max-width: 860px) { html[data-tone="dark"] .data tbody tr:hover td { background: none; } }
+
+/* ---------- อื่น ๆ ---------- */
+html[data-tone="dark"] .ss-nav { color: #04121f; }
+html[data-tone="dark"] .pa-tabs button[style]:not([aria-selected="true"]) .pa-tab-no { color: #fff; }
+html[data-tone="dark"] .toast { background: #1d2d49; color: #fff; box-shadow: inset 0 0 0 1px #34507c, 0 14px 34px -10px #000; }
+html[data-tone="dark"] :is(.medal span, .photo.pick em) { background: #04101f; color: #fff; }
+html[data-tone="dark"] .qr-inline svg { background: #fff; padding: 8px; border-radius: 10px; }
+html[data-tone="dark"] .sar-page { color-scheme: light; }
+html[data-tone="dark"] body[data-auth="out"] { background: radial-gradient(700px 380px at 50% 0, rgba(53, 201, 245, .16), transparent 70%); }
+html[data-tone="dark"] .auth-card { background: var(--surface); }
+@media (max-width: 860px) {
+  html[data-tone="dark"] .topbar { background: #0a111e; }
+  html[data-tone="dark"] .menu-btn span { background: var(--ink); }
+  html[data-tone="dark"] .band::after { width: 62%; opacity: .16; }
+}
+}
+@media screen {
+html[data-tone="dark"] .todo > input:not(:checked) { box-shadow: inset 0 0 0 1.5px #5b74a0; border-color: #5b74a0; }
+}

@@ -95,6 +95,12 @@ App.THEMES = {
   graphite: { name: "เทาเรียบหรู", note: "นิ่ง สุขุม มืออาชีพ", palette: { violet: "#475569", coral: "#b45353", sky: "#0284c7", gold: "#a8892a", mint: "#4d7c63", pink: "#9d5c7a", indigo: "#334155", orange: "#b7791f", teal: "#0f766e", slate: "#94a3b8" } },
   gold: { name: "ทองพระราชทาน", note: "ทอง เหลือง น้ำตาล", palette: { violet: "#a16207", coral: "#b45309", sky: "#9a7b4f", gold: "#eab308", mint: "#65803a", pink: "#9f4f3c", indigo: "#7c2d12", orange: "#d97706", teal: "#6b7d3a", slate: "#8b7d6b" } },
 };
+App.THEMES = {
+  // dark: true = พื้นเข้มทั้งเว็บ (css/tech.css)
+  tech: { name: "ครูคอม พรีเมียม", note: "พื้นเข้ม สไตล์เทคโนโลยี", dark: true, palette: { violet: "#35c9f5", coral: "#ff7a6b", sky: "#5aa9ff", gold: "#f5c451", mint: "#3ddc97", pink: "#f48fc4", indigo: "#8ea2ff", orange: "#ffa35c", teal: "#2dd4bf", slate: "#9fb0c9" } },
+  ...App.THEMES,
+};
+App.isDark = (st = App.DATA?.settings || {}) => !!App.THEMES[st.theme]?.dark;
 App.DEFAULT_THEME = "clear"; // ครูที่ยังไม่เคยเลือกชุดสีเอง ใช้ชุดนี้
 // ไอคอนเมนู: line = เส้น (ค.), tile = เส้นในกรอบสีอ่อน (ก.), solid = ทึบสีเต็ม (ข.), bar = แถบสีแบบเดิม
 App.ICON_STYLES = { line: "เส้นเรียบ", tile: "เส้นในกรอบสีอ่อน", solid: "ทึบสีเต็ม", bar: "แถบสี (ไม่มีไอคอน)" };
@@ -125,7 +131,9 @@ App.applySettings = () => {
   Object.assign(C, App.activePalette(st));
   const root = document.documentElement;
   root.dataset.theme = st.theme === "custom" ? "custom" : App.THEMES[st.theme] ? st.theme : App.DEFAULT_THEME;
-  root.dataset.tone = App.paletteTone(C);
+  root.dataset.tone = App.isDark(st) ? "dark" : App.paletteTone(C);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", App.isDark(st) ? "#070c16" : "#ffffff");
+  try { localStorage.setItem(`dark:${IS_ADMIN ? "admin" : SITE}`, App.isDark(st) ? "1" : ""); } catch { /* โหมดส่วนตัว */ }
   root.dataset.icons = App.ICON_STYLES[st.iconStyle] ? st.iconStyle : "line";
   root.style.setProperty("--c", C.violet);
   root.style.setProperty("--brand", C.violet);
@@ -702,6 +710,8 @@ function render() {
   if (!$("#nav").children.length) buildNav();
   document.body.dataset.mode = App.mode;
   document.body.style.setProperty("--c", COLOR(route));
+  // ที่อยู่ของหน้านี้แบบ path (ชุดสีครูคอมแสดงเหนือหัวข้อ)
+  document.body.style.setProperty("--path", JSON.stringify(`~/${[SITE, route.replace(/^admin\/?/, "")].filter(Boolean).join("/")}`));
   const page = pageFor(route);
   main.innerHTML = (App.banner ? App.banner() : "") + (page ? page({ q, route }) : empty("ไม่พบหน้านี้"));
   // การ์ดตัวเลขที่ลิงก์ไปเมนูอื่น: ใส่ไอคอนของเมนูนั้น

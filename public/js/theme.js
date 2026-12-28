@@ -1,4 +1,4 @@
-// ตั้งค่าเว็บ → ธีมและไอคอน: ชุดสีสำเร็จรูป 13 ชุด, กำหนดสีเองทุกช่อง, สไตล์ไอคอน 4 แบบ, เปลี่ยนไอคอนรายเมนู
+// ตั้งค่าเว็บ → ธีมและไอคอน: ชุดสีสำเร็จรูป 14 ชุด, กำหนดสีเองทุกช่อง, สไตล์ไอคอน 4 แบบ, เปลี่ยนไอคอนรายเมนู
 // ทุกตัวเลือกมีตัวอย่างย่อให้ดูก่อน (วาดด้วย inline style จึงไม่กระทบหน้าจริงจนกว่าจะกดเลือก)
 (() => {
   const BASE = App.THEMES.bright.palette; // สีตั้งต้นของแต่ละช่อง ใช้หาว่าช่องไหนใช้กับเมนูไหน
@@ -9,14 +9,17 @@
   const rgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const hex = (a) => `#${a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("")}`;
   const mix = (c, w, other) => { const a = rgb(c), b = rgb(other); return hex(a.map((v, i) => v * w + b[i] * (1 - w))); };
+  const isDark = (pal) => Object.values(App.THEMES).some((t) => t.dark && t.palette === pal);
   const shade = (pal) => {
+    if (isDark(pal)) return { light: true, dark: true, deep: (c) => mix(c, 0.8, "#ffffff"), tint: (c) => mix(c, 0.16, "#0e1626"), ico: (c) => c, on: "#04121f",
+      paper: "#070c16", card: "#0e1626", text: "#e9f1fb", bar: "#24334d", edge: "#1e2c44" };
     const light = App.paletteTone(pal) === "light";
     return {
       light,
       deep: (c) => (light ? mix(c, 0.46, "#1e1a3a") : mix(c, 0.58, "#14112b")),
       tint: (c) => (light ? mix(c, 0.16, "#ffffff") : mix(c, 0.12, "#ffffff")),
       ico: (c) => (light ? mix(c, 0.78, "#2a2550") : c),
-      paper: mix(pal.violet, 0.05, "#fafafc"),
+      paper: mix(pal.violet, 0.05, "#fafafc"), card: "#fff", text: "#2b2840", bar: "#e4e2ec", edge: mix(pal.violet, 0.12, "#eceaf2"),
     };
   };
   const hsl = (h, s, l) => { // → hex
@@ -32,7 +35,7 @@
     const box = style === "tile" ? `background:${sh.tint(c)};border-radius:${px * 0.3}px;padding:${px * 0.17}px;width:${px}px;height:${px}px`
       : style === "solid" ? `background:${c};border-radius:50%;padding:${px * 0.2}px;width:${px}px;height:${px}px`
       : `width:${px * 0.75}px;height:${px * 0.75}px`;
-    const stroke = style === "tile" ? sh.deep(c) : style === "solid" ? (sh.light ? sh.deep(c) : "#fff") : sh.ico(c);
+    const stroke = style === "tile" ? sh.deep(c) : style === "solid" ? (sh.on || (sh.light ? sh.deep(c) : "#fff")) : sh.ico(c);
     return `<svg viewBox="0 0 24 24" style="${box};box-sizing:border-box;flex:none;fill:none;stroke:${stroke};stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true">${p}</svg>`;
   };
   const ROWS = [["admin", "แดชบอร์ด", "violet"], ["admin/schedule", "ตารางสอน", "sky"], ["admin/attendance", "นักเรียน", "orange"], ["admin/orders", "คำสั่ง", "coral"], ["admin/certificates", "เกียรติบัตร", "gold"]];
@@ -41,15 +44,15 @@
     const sh = shade(pal), lg = size === "lg";
     const px = lg ? 26 : 15, fs = lg ? 13 : 0;
     const row = ([route, label, slot], i) => `<div style="display:flex;align-items:center;gap:${lg ? 9 : 5}px;padding:${lg ? "6px 8px" : "3px 4px"};border-radius:${lg ? 9 : 5}px;${i === 0 ? `background:${sh.tint(pal[slot])}` : ""}">
-      ${svg(icons[route] || route, iconStyle, pal[slot], sh, px)}${lg ? `<span style="font-size:${fs}px;color:${i === 0 ? sh.deep(pal[slot]) : "#2b2840"};font-weight:${i === 0 ? 600 : 500};white-space:nowrap">${label}</span>` : `<span style="height:5px;flex:1;border-radius:3px;background:#e4e2ec"></span>`}</div>`;
-    const tile = (slot, n) => `<div style="flex:1;border-radius:${lg ? 10 : 6}px;background:#fff;box-shadow:inset 0 0 0 1px #e1e8f4;padding:${lg ? "8px 10px" : "4px 5px"};position:relative;overflow:hidden">
+      ${svg(icons[route] || route, iconStyle, pal[slot], sh, px)}${lg ? `<span style="font-size:${fs}px;color:${i === 0 ? sh.deep(pal[slot]) : sh.text};font-weight:${i === 0 ? 600 : 500};white-space:nowrap">${label}</span>` : `<span style="height:5px;flex:1;border-radius:3px;background:${sh.bar}"></span>`}</div>`;
+    const tile = (slot, n) => `<div style="flex:1;border-radius:${lg ? 10 : 6}px;background:${sh.card};box-shadow:inset 0 0 0 1px ${sh.dark ? sh.edge : "#e1e8f4"};padding:${lg ? "8px 10px" : "4px 5px"};position:relative;overflow:hidden">
       ${lg ? `<b style="font-size:18px;color:${sh.deep(pal[slot])}">${n}</b>` : `<span style="display:block;width:45%;height:6px;border-radius:3px;background:${sh.deep(pal[slot])}"></span>`}</div>`;
-    const cell = (t) => `<span style="flex:1;border-radius:${lg ? 7 : 4}px;background:${pal.sky};color:${sh.light ? mix(pal.sky, 0.28, "#1a1733") : "#fff"};font-size:${lg ? 11 : 0}px;font-weight:600;padding:${lg ? "6px 0" : "5px 0"};text-align:center">${lg ? t : ""}</span>`;
-    return `<div class="tp ${size}" style="display:flex;gap:${lg ? 12 : 6}px;padding:${lg ? 12 : 6}px;border-radius:${lg ? 16 : 10}px;background:${sh.paper};border:1px solid ${mix(pal.violet, 0.12, "#eceaf2")}">
-      <div style="width:${lg ? 36 : 40}%;background:#fff;border-radius:${lg ? 12 : 7}px;padding:${lg ? 6 : 3}px;display:flex;flex-direction:column;gap:${lg ? 2 : 1}px">${ROWS.map(row).join("")}</div>
+    const cell = (t) => `<span style="flex:1;border-radius:${lg ? 7 : 4}px;background:${pal.sky};color:${sh.on || (sh.light ? mix(pal.sky, 0.28, "#1a1733") : "#fff")};font-size:${lg ? 11 : 0}px;font-weight:600;padding:${lg ? "6px 0" : "5px 0"};text-align:center">${lg ? t : ""}</span>`;
+    return `<div class="tp ${size}" style="display:flex;gap:${lg ? 12 : 6}px;padding:${lg ? 12 : 6}px;border-radius:${lg ? 16 : 10}px;background:${sh.paper};border:1px solid ${sh.edge}">
+      <div style="width:${lg ? 36 : 40}%;background:${sh.card};border-radius:${lg ? 12 : 7}px;padding:${lg ? 6 : 3}px;display:flex;flex-direction:column;gap:${lg ? 2 : 1}px">${ROWS.map(row).join("")}</div>
       <div style="flex:1;display:flex;flex-direction:column;gap:${lg ? 9 : 5}px;min-width:0">
         <div style="border-radius:${lg ? 12 : 7}px;background:${sh.tint(pal.violet)};padding:${lg ? "12px 14px" : "7px"};position:relative;overflow:hidden">
-          ${lg ? `<b style="position:relative;font-size:16px;color:${sh.deep(pal.violet)}">สวัสดี คุณครู</b><div style="position:relative;margin-top:8px"><span style="display:inline-block;background:${sh.light ? sh.deep(pal.violet) : pal.violet};color:#fff;font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px">+ เพิ่มงาน</span></div>`
+          ${lg ? `<b style="position:relative;font-size:16px;color:${sh.deep(pal.violet)}">สวัสดี คุณครู</b><div style="position:relative;margin-top:8px"><span style="display:inline-block;background:${sh.dark ? pal.violet : sh.light ? sh.deep(pal.violet) : pal.violet};color:${sh.on || "#fff"};font-size:11px;font-weight:600;padding:5px 10px;border-radius:8px">+ เพิ่มงาน</span></div>`
             : `<span style="display:block;width:55%;height:7px;border-radius:4px;background:${sh.deep(pal.violet)}"></span><span style="display:block;width:30%;height:9px;border-radius:4px;background:${sh.deep(pal.violet)};margin-top:5px"></span>`}
         </div>
         <div style="display:flex;gap:${lg ? 8 : 4}px">${tile("sky", 3)}${tile("coral", 4)}${tile("mint", 44)}</div>

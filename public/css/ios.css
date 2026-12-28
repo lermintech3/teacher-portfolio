@@ -94,7 +94,7 @@ dialog.sheet[open] { animation: ios-pop .32s var(--ios-ease); }
   border-radius: 999px; background: rgba(120, 120, 128, .16); transition: background .25s ease;
 }
 .ios-switch span {
-  position: absolute; top: 2px; left: 2px; width: calc(var(--h) - 4px); height: calc(var(--h) - 4px); border-radius: 50%; background: #fff;
+  position: absolute; top: 2px; left: 2px; width: calc(var(--h) - 4px); height: calc(var(--h) - 4px); border-radius: 50%; background: var(--surface-1, #fff);
   box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 3px 1px rgba(0, 0, 0, .06); transition: transform .35s var(--ios-spring), width .2s ease;
 }
 .ios-switch:active span { width: calc(var(--h) + 2px); }
@@ -109,7 +109,7 @@ dialog.sheet[open] { animation: ios-pop .32s var(--ios-ease); }
   background: var(--ios-fill); border-radius: 9px; padding: 2px; isolation: isolate;
 }
 .ios-seg-thumb {
-  position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 7px; background: #fff;
+  position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 7px; background: var(--surface-1, #fff);
   box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); transform: translateX(calc(var(--i) * 100%)); transition: transform .3s var(--ios-ease);
 }
 .ios-seg button {
@@ -135,7 +135,7 @@ dialog.sheet[open] { animation: ios-pop .32s var(--ios-ease); }
 /* ---------- Checkbox (วงกลมแบบ iOS) ---------- */
 input.ios-check {
   appearance: none; -webkit-appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border-radius: 50%; cursor: pointer;
-  border: 1.5px solid rgba(60, 60, 67, .3); background: #fff center / 13px no-repeat; transition: background-color .2s, border-color .2s, transform .2s var(--ios-spring);
+  border: 1.5px solid rgba(60, 60, 67, .3); background: var(--surface-1, #fff) center / 13px no-repeat; transition: background-color .2s, border-color .2s, transform .2s var(--ios-spring);
 }
 input.ios-check:checked {
   background-color: var(--c, var(--ios-blue)); border-color: var(--c, var(--ios-blue));
@@ -186,7 +186,7 @@ dialog.ios-picker.closing { animation: ios-fade .18s ease forwards; }
 .filters::-webkit-scrollbar { display: none; }
 .filters button { box-shadow: none; background: none; border-radius: 8px; padding: 6px 14px; white-space: nowrap; transition: background .2s, box-shadow .2s; }
 .filters button:hover { box-shadow: none; background: rgba(255, 255, 255, .5); }
-.filters button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .1), 0 1px 1px rgba(0, 0, 0, .04); }
+.filters button.on { background: var(--surface-1, #fff); color: var(--ink); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .1), 0 1px 1px rgba(0, 0, 0, .04); }
 
 /* Toggle เล็กในตาราง */
 .ios-switch.sm { --w: 42px; --h: 26px; }
@@ -205,7 +205,7 @@ dialog.ios-picker.closing { animation: ios-fade .18s ease forwards; }
 .ios-chip-title { display: block; font-size: .78rem; color: var(--muted, #5f5c78); margin-bottom: 6px; }
 .ios-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .ios-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 0; border-radius: 999px; padding: 6px 12px 6px 6px; background: var(--paper, #f7f6fc); box-shadow: inset 0 0 0 1px var(--line, #e6e3f3); font: inherit; font-size: .85rem; color: inherit; cursor: pointer; text-align: left; }
-.ios-chip b { flex: none; font-family: var(--display); font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line, #e6e3f3); }
+.ios-chip b { flex: none; font-family: var(--display); font-size: .8rem; padding: 1px 8px; border-radius: 999px; background: var(--surface-1, #fff); box-shadow: inset 0 0 0 1px var(--line, #e6e3f3); }
 .ios-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ios-chip[aria-pressed="true"] { background: var(--c, #6c4cf1); color: #fff; box-shadow: none; }
 .ios-chip[aria-pressed="true"] b { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: none; }
